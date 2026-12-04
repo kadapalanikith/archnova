@@ -5,11 +5,11 @@ without drafting skills design a home: enter a plot and requirements, get
 structured floor plans, edit them in 2D, view them in 3D, get optional Vastu
 guidance, and change designs by describing what they want.
 
-> **Status: Phases 0, 1 and 2 complete.** The marketing website
-> (apps/website) is built and tested, with sign-up, sign-in and contact
-> connected to the API. Accounts, sessions,
-> projects, sites, floors and immutable design versions work through the API.
-> There is no design app yet; see
+> **Status: Phases 0–3 complete.** The app (apps/mobile, tested on the
+> web) lets you register, create projects, configure the plot and floors,
+> record requirements and manage immutable design versions. The marketing
+> website (apps/website) is built and tested. There is **no floor-plan
+> generation, geometry engine, editor, Vastu analysis or 3D yet**; see
 > [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
 
 ArchNova output is not a substitute for a licensed architect or structural
@@ -22,7 +22,7 @@ apps/website                 Next.js marketing site            (Phase 1)
 apps/mobile                  Expo app: iOS, Android, web       (Phase 3)
 backend/                     FastAPI API and deterministic engines
 packages/design-schema       canonical design document (JSON Schema + TS, generated)
-packages/shared-types        API types                          (Phase 2)
+packages/shared-types        API types, generated from OpenAPI  (Phase 3)
 packages/architectural-rules sourced building rules             (Phase 4)
 infrastructure/              docker-compose for local Postgres and Redis
 scripts/                     code generation
@@ -53,6 +53,10 @@ From the repo root (backend venv active): `pnpm backend:typecheck`,
 Website (with the API running on :8000): `pnpm website:dev` →
 http://localhost:3100. Checks: `pnpm website:check`; end-to-end:
 `pnpm website:build && pnpm website:e2e` (see docs/TESTING.md).
+
+App (with the API running on :8000): `pnpm app:web` → http://localhost:8181.
+Checks: `pnpm app:check`; end-to-end: `pnpm app:e2e`. API contract:
+`pnpm api:check` (backend venv active).
 
 ## Documentation
 

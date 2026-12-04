@@ -32,9 +32,9 @@ function facing(northAngleDeg: number): string {
 
 const PRESETS = [
   { label: "Road faces south", angle: 0 },
-  { label: "Road faces east", angle: 270 },
+  { label: "Road faces east", angle: 90 },
   { label: "Road faces north", angle: 180 },
-  { label: "Road faces west", angle: 90 },
+  { label: "Road faces west", angle: 270 },
 ];
 
 export function VastuDemo() {

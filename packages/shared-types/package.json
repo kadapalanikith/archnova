@@ -1,0 +1,24 @@
+{
+  "name": "@archnova/shared-types",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ArchNova API request/response types, generated from the backend's OpenAPI document.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi/openapi.json"
+  },
+  "scripts": {
+    "generate:types": "node scripts/generate-types.mjs",
+    "check": "node scripts/generate-types.mjs --check && tsc --noEmit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@archnova/design-schema": "workspace:*"
+  }
+}

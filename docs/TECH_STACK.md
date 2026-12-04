@@ -3,7 +3,7 @@
 Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 **Provisional** (chosen pending a spike; see ARCHITECTURE.md ADRs).
 
-## Installed today (Phases 0 and 2)
+## Installed today (Phases 0–3)
 
 | Area | Choice | Version | Status |
 |---|---|---|---|
@@ -28,12 +28,18 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | Fonts | Instrument Serif, IBM Plex Sans, IBM Plex Mono via `next/font` (self-hosted at build) | — | Adopted (Phase 1) |
 | Website lint | ESLint 9 + eslint-config-next (core-web-vitals, typescript) | 9 / 16.5 | Adopted (Phase 1) |
 | Website tests | Vitest; Playwright with installed Chrome; axe-core | 5 / 1.65 / 4.14 | Adopted (Phase 1) |
+| App | Expo SDK 58, React Native, React Native Web, Expo Router | 58.1 / 0.88 / 0.21 / 58.0 | Adopted (Phase 3) |
+| App language | TypeScript (strict, `noUncheckedIndexedAccess`) | 6.0 (Expo SDK 58's version) | Adopted (Phase 3) |
+| App drawing | react-native-svg (plot preview) | 15.16 | Adopted (Phase 3) |
+| App token storage | expo-secure-store (iOS/Android); `sessionStorage` on the web (ADR-017) | 58.0 | Adopted (Phase 3) |
+| App tests | Jest + jest-expo, React Native Testing Library, expo-router testing library; Playwright + axe on the web export | 30 / 58 / 14 / 1.65 | Adopted (Phase 3) |
+| API types | openapi-typescript from the API's OpenAPI document (ADR-020) | 7.13 | Adopted (Phase 3) |
 
 ## Chosen for later phases
 
 | Area | Choice | Status | Why / alternatives considered |
 |---|---|---|---|
-| App | Expo + React Native, Expo Router, TanStack Query, Zustand | Planned (Phase 3) | One codebase for iOS, Android and web. |
+| App state | TanStack Query, Zustand | Not adopted in Phase 3 | The app's data needs were met by a small `useResource` hook and React context; revisit when the editor needs shared client state. |
 | 2D editor | React Native Skia + Gesture Handler + Reanimated | Provisional (ADR-006) | SVG simpler but slower under gestures; Konva is web-only. |
 | 3D | three.js via React Three Fiber (+ expo-gl on native) | Provisional (ADR-007) | Most mature JS 3D stack with RN support. |
 | Geometry | Shapely 2 (GEOS), NumPy | Planned (Phase 4) | Robust polygon ops, offsets (setbacks), intersections. |

@@ -12,7 +12,40 @@ pnpm backend:typecheck      # Pyright strict on backend/app and backend/tests
 pnpm schema:check           # generated schema/types are current, TS compiles, fixtures match
 pnpm website:check          # website: ESLint, tsc, Vitest
 pnpm website:build && pnpm website:e2e   # website end-to-end (see below)
+pnpm api:check              # OpenAPI document and generated API types are current
+pnpm app:check              # app: ESLint, tsc (app + e2e), Jest
+pnpm app:e2e                # app end-to-end: exports the web build itself (see below)
 ```
+
+## App tests (`apps/mobile`)
+
+**Jest** (`jest-expo`, React Native Testing Library), 50 tests:
+
+| Suite | Covers |
+|---|---|
+| `lib/api/client.test.ts` | session restore and rotation, refused vs unreachable refresh, query/body/headers, single-flight refresh for concurrent requests, refresh ahead of expiry, renew-and-retry on 401, session end when renewal fails, no renewal on other errors, 204 and logout |
+| `lib/project/plot.test.ts` | rectangle/tapered/custom plots to the canonical `Site`, clockwise corners reoriented with roads and setbacks following their side, self-intersection and zero area rejected, setbacks that use the whole plot, local limits, round trip from the API, unit conversion |
+| `lib/project/orientation.test.ts` | the schema's north-angle convention, which way the front faces, inversion for all eight directions |
+| `lib/project/snapshot.test.ts` | versions from plot and floors invent no geometry; existing design content kept (reference fixture); clash-free ids; refusing to drop a level with content |
+| `lib/project/floors.test.ts`, `requirements.test.ts`, `lib/units.test.ts` | floor programme, brief validation mirroring the API, metres/feet parsing and formatting |
+| `components/components.test.tsx` | stepper bounds, radio choices |
+| `__tests__/app-routing.test.tsx` | the real routes: signed-out redirect to sign in, sign-in error and success, empty dashboard, session restored at start-up, expired session back to sign in (network faked) |
+
+**End-to-end** (Playwright, `apps/mobile/playwright.config.ts`): starts the API
+on port 8102 against a recreated database `archnova_e2e_app` (CORS allowing
+only the test origin), exports the web build pointed at it, and serves it on
+port 8202 with the production security headers (`scripts/serve-web.mjs`).
+Override the database with `ARCHNOVA_E2E_APP_DATABASE_URL`. 14 tests:
+
+| Spec | Covers |
+|---|---|
+| `journey.spec.ts` | **the Phase 3 completion criteria**: register → empty dashboard → create project → plot (with validation, orientation, roads, setbacks, two floors) → requirements → save version 1 → change floors → version 2 → full reload (session kept) → reopen and check saved values → details and restore version 1 (as version 3) → rename and set status → duplicate → delete → sign out; fails on any console error or unexpected failed response |
+| `session.spec.ts` | protected routes when signed out; wrong password; refresh token in `sessionStorage` only (no cookie, no localStorage) and rotated on reload; a session ended elsewhere returns to sign in with an explanation; another user's project is "not found" |
+| `dashboard.spec.ts` | search (name and description, case-insensitive), status filter, no-match state and reset, sort by name; plot and requirements validation messages; custom-shape plot drawn, saved and reloaded |
+| `quality.spec.ts` | axe WCAG 2.1 A/AA on every screen (signed out and in); no horizontal overflow at 375, 768 and 1280 px |
+
+`e2e/screenshots.spec.ts` is skipped unless `SCREENSHOTS=1`; it captures
+`docs/screenshots/app-*.jpg`.
 
 ## Website end-to-end tests
 
@@ -48,16 +81,17 @@ Application commits become savepoint releases inside that transaction. Point
 the tests at another server with `ARCHNOVA_TEST_DATABASE_URL`. If Postgres is
 unreachable, the run stops with a message instead of failing test by test.
 
-## Backend and schema suites: 132 backend tests + 5 Node tests
+## Backend and schema suites: 144 backend tests + 5 Node tests
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `test_design_schema.py` | 28 | schema validity, round-trip, every structural rejection rule, derived elevations, upgrade path |
 | `test_security.py` | 14 | Argon2id hashing, opaque tokens, JWT round-trip, expiry, tampering, wrong type/issuer/audience, `alg=none` |
 | `test_auth_api.py` | 27 | registration, case-insensitive emails, password rules, login, enumeration-safe errors, disabled users, refresh rotation, replay detection, expiry, logout, logout-all, password change, the full reset flow |
+| `test_requirements_api.py` | 12 | brief round trip, defaults filled in, replace, validation (counts, attached ≤ bathrooms/bedrooms, extra-room types, blank names, unknown fields), touches the project, copied on duplicate; search (name/description, case, literal `%` and `_`, with status, per user) and the three sort orders |
 | `test_projects_api.py` | 14 | CRUD, validation, pagination, status filter, soft delete, site via the design schema, floor-stack rules, duplication |
 | `test_versions_api.py` | 10 | save, canonical storage, validation on every save, 409 on a stale base, history, restore as a new version, cross-project ids, server-only sources, no edit/delete endpoints |
-| `test_authorization.py` | 4 | every project endpoint as another user gives 404 and changes nothing; 401 when unauthenticated; listings are isolated |
+| `test_authorization.py` | 4 | every project endpoint (now including requirements) as another user gives 404 and changes nothing; 401 when unauthenticated; listings are isolated |
 | `test_errors.py` | 6 | one error shape for 404/405/422/413, including chunked uploads |
 | `test_db_constraints.py` | 12 | trigger blocks each content-column UPDATE, user deletion still cascades, unique version numbers, lower-case emails, enum CHECKs, unique floor levels |
 | `test_migrations.py` | 1 | upgrade → downgrade → upgrade on an empty database; models and migration have no drift |

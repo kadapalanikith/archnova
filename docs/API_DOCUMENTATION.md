@@ -34,7 +34,7 @@ Submitted values are never echoed back.
 |---|---|
 | 400 | `invalid_current_password`, `invalid_reset_token`, `bad_request` |
 | 401 | `unauthorized` (no token), `invalid_token`, `session_ended`, `invalid_credentials`, `invalid_refresh_token` |
-| 404 | `not_found`, `site_not_set` |
+| 404 | `not_found`, `site_not_set`, `requirements_not_set` |
 | 405 | `method_not_allowed` |
 | 409 | `email_taken`, `version_conflict` |
 | 413 | `payload_too_large` |
@@ -93,16 +93,16 @@ Rules:
 
 ## Projects — `/projects`
 
-`Project` = `{ id, name, description, status: "draft"|"active"|"archived", currentVersionId, hasSite, floorCount, createdAt, updatedAt }`
+`Project` = `{ id, name, description, status: "draft"|"active"|"archived", currentVersionId, hasSite, hasRequirements, floorCount, createdAt, updatedAt }`
 
 | Method | Path | Body | Success |
 |---|---|---|---|
-| GET | `/projects?limit&offset&status` | — | 200 `Page<Project>`, most recently updated first |
+| GET | `/projects?limit&offset&status&q&sort` | — | 200 `Page<Project>`. `q` (≤120 chars) matches name or description, case-insensitively, wildcards literal. `sort`: `updated` (default, most recent first), `created` (newest first), `name` (A–Z, case-insensitive) |
 | POST | `/projects` | `{ name (1–120), description? (≤2000) }` | 201 `Project` |
 | GET | `/projects/{id}` | — | 200 `Project` |
 | PATCH | `/projects/{id}` | `{ name?, description?, status? }` | 200 `Project` |
 | DELETE | `/projects/{id}` | — | 204. Soft delete: hidden from the API, data kept |
-| POST | `/projects/{id}/duplicate` | `{ name? }` | 201 `Project`: copies the site, floors and current design (as version 1, `source: "duplicate"`); default name "<name> (copy)" |
+| POST | `/projects/{id}/duplicate` | `{ name? }` | 201 `Project`: copies the site, floors, requirements and current design (as version 1, `source: "duplicate"`); default name "<name> (copy)" |
 
 ### Site
 
@@ -114,6 +114,34 @@ Rules:
 `site` and `constraints` are the canonical design-schema objects (`Site`,
 `DesignConstraints`; see DESIGN_SCHEMA.md) and get the same validation. For
 example, a clockwise boundary is rejected with 422.
+
+### Requirements (the brief)
+
+Added in Phase 3 (ADR-018). Project input, not part of the design document.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/projects/{id}/requirements` | — | 200 `{ requirements, updatedAt }`; 404 `requirements_not_set` |
+| PUT | `/projects/{id}/requirements` | `{ requirements }` | 200, same shape. Replaces the brief; omitted fields take their defaults |
+
+`BuildingRequirements` (counts are for the whole building):
+
+| Field | Type | Default | Rule |
+|---|---|---|---|
+| `bedrooms`, `bathrooms` | int | 2, 2 | 0–20 |
+| `attachedBathrooms` | int | 1 | ≤ bathrooms and ≤ bedrooms |
+| `kitchen` | `{ count 0–3, style: closed\|semi_open\|open }` | 1, closed | |
+| `livingRooms` | int | 1 | 0–5 |
+| `dining` | `separate\|with_living\|with_kitchen\|none` | separate | |
+| `parking` | `{ cars 0–10, twoWheelers 0–20, covered }` | 1, 0, true | |
+| `balconies` | int | 0 | 0–20 |
+| `staircase` | `internal\|external\|none` | internal | |
+| `additionalRooms` | `[{ type, count 1–10 }]`, ≤ 8 | [] | `type` ∈ guest_bedroom, children_bedroom, pooja, study, utility, store, foyer, toilet; each once |
+| `customRooms` | `[{ name 1–80, count 1–10, approxAreaSqm? (0, 500] }]`, ≤ 20 | [] | name not blank |
+| `notes` | string | "" | ≤ 4000 chars |
+
+Stored and returned in canonical form (every field present). Saving touches
+the project's `updatedAt`.
 
 ### Floors
 

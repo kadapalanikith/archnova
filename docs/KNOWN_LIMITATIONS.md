@@ -1,14 +1,16 @@
 # Known Limitations
 
-Current as of Phase 1 (2026-12-05).
+Current as of Phase 3 (2026-12-05).
 
 ## Product
 
-- The marketing website exists (Phase 1); the app does not. Signed-in users
-  see only an account page: projects and designs are reachable only through
-  the HTTP API.
-- No floor-plan generation, geometry validation, 2D editor, Vastu analysis,
-  AI assistant or 3D yet.
+- The app (Phase 3) manages projects, plots, floors, requirements and design
+  versions, but there is **no floor-plan generation, geometry validation, 2D
+  editor, Vastu analysis, AI assistant or 3D yet**. The workspace says so for
+  each tool. Saved versions contain the plot and floors only (ADR-019).
+- The website and the app keep separate sessions (different origins and token
+  handling, ADR-014/017): signing in on one does not sign you in on the other,
+  and the website has no link into the app yet.
 - ArchNova designs are not a substitute for a licensed architect or structural
   engineer, and they are not checked against any specific jurisdiction's
   building code. This will stay true until rules are sourced per jurisdiction
@@ -33,6 +35,41 @@ Current as of Phase 1 (2026-12-05).
 - No account deletion endpoint, no admin role, no audit log.
 - If `ARCHNOVA_JWT_SECRET` is unset in development, an ephemeral key is
   generated and every token stops working when the server restarts.
+
+## App (Phase 3)
+
+- **Web token storage:** on the web the refresh token is in `sessionStorage`
+  (ADR-017), readable by any script that runs on the page. A strict CSP is the
+  mitigation and must be sent by whatever hosts the web build; the plan is to
+  move the web build behind an HTTP-only-cookie BFF before a public launch.
+  Closing the tab signs you out on the web.
+- **Two tabs:** each web tab has its own session (sessionStorage). A tab
+  *duplicated* by the browser copies the refresh token; the first tab to
+  refresh wins and the API ends the session for both as a suspected replay.
+- **Tested on the web only.** iOS and Android use the same code and
+  `expo-secure-store`, but have not been run on a device or simulator, and no
+  native builds (EAS) or store configuration exist.
+- **Plot checks are input checks**, not geometry: shapes must be simple
+  polygons with area, and rectangle setbacks must leave room. The buildable
+  area, setbacks on other shapes, coverage and floor-area limits are recorded
+  but not checked (Phase 4). Setbacks are never drawn.
+- **Local limits are whatever the user types.** ArchNova does not know any
+  authority's rules.
+- **Custom plots are entered as coordinates**; there is no drawing tool or
+  import from a survey file.
+- **Units:** metres or decimal feet; no feet-and-inches entry. Custom room
+  areas are in m² only.
+- **Floor names** are generated ("First floor"); they cannot be renamed in
+  the app (the API allows it).
+- **Unsaved changes** on the plot and requirements forms are lost without a
+  warning when you leave the page.
+- **No offline support**, no push notifications, no in-app password reset
+  confirmation (the emailed link opens the website's reset page).
+- **Soft-deleted projects** cannot be restored in the app (as in the API).
+- Project search is a substring match without an index (fine per user, not
+  at large scale).
+- The project-card accessible name is its whole text, which is verbose for
+  screen readers.
 
 ## Marketing website (Phase 1)
 
@@ -90,9 +127,14 @@ Current as of Phase 1 (2026-12-05).
 
 - Backend type checking uses Pyright instead of mypy (ADR-008).
 - CI has never run: the repository has not been pushed. The workflow includes
-  a Postgres service but is untested, and does not yet run the website checks.
+  a Postgres service but is untested, and does not yet run the website or app
+  checks.
 - Logging is plain text; no structured logs, request IDs or monitoring.
 - This machine's Windows Application Control may block native Python modules;
   see TECH_STACK.md.
-- Generated API client types (`packages/shared-types`) do not exist yet;
-  OpenAPI at `/openapi.json` is the contract for now.
+- The website still uses its own hand-written API types; only the app uses
+  the generated `@archnova/shared-types`.
+- Expo SDK 58 ships TypeScript 6 for the app while the rest of the repo uses
+  5.9.
+- On this machine, Expo's default port 8081 is used by another project, so the
+  app's dev server runs on 8181.

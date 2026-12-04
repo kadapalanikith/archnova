@@ -208,3 +208,42 @@ axis-aligned walls; it is not the Phase 9 viewer (ADR-007).
 (migration 0002) and silently drops submissions with a filled honeypot field.
 No email is sent and there is no admin view yet; messages are read in the
 database until those exist.
+
+### ADR-017 The app holds bearer tokens itself (no backend-for-frontend)
+The Expo app (`apps/mobile`, iOS, Android and web) calls the API directly with
+the same auth endpoints as the website's BFF; no auth logic is duplicated in
+the backend. The access token is kept in memory only. The refresh token is
+stored by a platform `TokenStore`: the Keychain/Keystore (`expo-secure-store`)
+on iOS and Android, and `sessionStorage` on the web (one tab, cleared when the
+tab closes). Refreshes are single-flight because the API treats a reused
+refresh token as theft and ends the session. When a session cannot be renewed
+the app returns to sign-in and says so.
+Trade-off on the web: script injection could read `sessionStorage`. Mitigated
+by a strict Content-Security-Policy (`script-src 'self'`, `connect-src` the API
+only; see `apps/mobile/scripts/serve-web.mjs`, which a production host must
+replicate), single-use refresh tokens and replay detection. Before a public web
+launch, the web build should move to HTTP-only cookies behind a BFF like the
+website's (KNOWN_LIMITATIONS).
+
+### ADR-018 Building requirements are project input, not part of the design document
+The brief (bedrooms, bathrooms, kitchen, parking, extra and custom rooms,
+notes) is stored per project in `project_requirements` (migration 0003) as a
+validated `BuildingRequirements` JSON document, served by
+`GET/PUT /projects/{id}/requirements`. It describes what the user wants, not
+geometry, so it is not in the canonical design document and the design schema
+stays at 1.0.0. Room vocabulary reuses the schema's `RoomType`. Duplicating a
+project copies it.
+
+### ADR-019 Versions before layouts: the plot-and-floors snapshot
+Until generation and the editor exist, the workspace can save a version built
+from the project's site and floor programme: a valid design document with
+floors but no rooms, walls or openings. Nothing is invented. When a design
+already exists, its content is kept: the site is replaced, floors are matched
+by level, new levels are added empty, and a level with content is never
+dropped (the save is refused instead). Versions stay immutable (ADR-004).
+
+### ADR-020 API types generated from OpenAPI
+`packages/shared-types` holds the API's OpenAPI document
+(`scripts/generate_openapi.py`) and TypeScript types generated from it
+(openapi-typescript), with readable aliases in `src/index.ts`. `pnpm api:check`
+fails when either is stale, so the app and the API cannot drift silently.

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.core.security import utcnow
 from app.models.base import Timestamps, UUIDPrimaryKey, str_enum
+from app.models.requirements import ProjectRequirements
 
 
 class ProjectStatus(StrEnum):
@@ -69,6 +70,9 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
         back_populates="project",
         cascade="all, delete-orphan",
         order_by="ProjectFloor.level",
+    )
+    requirements: Mapped["ProjectRequirements | None"] = relationship(
+        back_populates="project", cascade="all, delete-orphan", uselist=False
     )
 
 

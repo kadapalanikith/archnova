@@ -15,7 +15,13 @@
     "website:dev": "pnpm --filter @archnova/website dev",
     "website:build": "pnpm --filter @archnova/website build",
     "website:check": "pnpm --filter @archnova/website lint && pnpm --filter @archnova/website typecheck && pnpm --filter @archnova/website test",
-    "website:e2e": "pnpm --filter @archnova/website e2e"
+    "website:e2e": "pnpm --filter @archnova/website e2e",
+    "api:generate": "python scripts/generate_openapi.py && pnpm --filter @archnova/shared-types generate:types",
+    "api:check": "python scripts/generate_openapi.py --check && pnpm --filter @archnova/shared-types check",
+    "app:web": "pnpm --filter @archnova/app web",
+    "app:start": "pnpm --filter @archnova/app start",
+    "app:check": "pnpm --filter @archnova/app lint && pnpm --filter @archnova/app typecheck && pnpm --filter @archnova/app test",
+    "app:e2e": "pnpm --filter @archnova/app e2e"
   },
   "devDependencies": {
     "pyright": "^1.1.400"

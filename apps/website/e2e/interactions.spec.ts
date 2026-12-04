@@ -84,6 +84,11 @@ test.describe("demonstrations", () => {
     await page.getByRole("button", { name: "Road faces north" }).click();
     await expect(livingZone).toHaveText("North-east");
     await expect(page.getByText(/Main entrance faces/)).toContainText("North");
+    // Each preset's label must agree with the computed facing.
+    for (const side of ["East", "West", "South"]) {
+      await page.getByRole("button", { name: `Road faces ${side.toLowerCase()}` }).click();
+      await expect(page.getByText(/Main entrance faces/)).toContainText(new RegExp(`faces ${side}\\.`));
+    }
   });
 
   test("FAQ answers expand", async ({ page }) => {

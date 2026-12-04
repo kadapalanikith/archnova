@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, UnprocessableError, validation_details
 from app.core.security import utcnow
-from app.models import DesignVersion, Project, ProjectFloor, Site, User, VersionSource
+from app.models import (
+    DesignVersion,
+    Project,
+    ProjectFloor,
+    ProjectRequirements,
+    Site,
+    User,
+    VersionSource,
+)
 from app.repositories.projects import get_owned_project, get_project_version
 from app.schemas.design import (
     DESIGN_SCHEMA_VERSION,
@@ -25,6 +33,7 @@ from app.schemas.project import (
     SiteIn,
     SiteOut,
 )
+from app.schemas.requirements import BuildingRequirements, RequirementsOut
 
 
 def project_out(project: Project) -> ProjectOut:
@@ -35,6 +44,7 @@ def project_out(project: Project) -> ProjectOut:
         status=project.status,
         current_version_id=project.current_version_id,
         has_site=project.site is not None,
+        has_requirements=project.requirements is not None,
         floor_count=len(project.floors),
         created_at=project.created_at,
         updated_at=project.updated_at,
@@ -148,6 +158,10 @@ class ProjectService:
                     height_mm=floor.height_mm,
                 )
             )
+        if source.requirements is not None:
+            self.db.add(
+                ProjectRequirements(project_id=copy.id, data=dict(source.requirements.data))
+            )
         if source.current_version_id is not None:
             current = get_project_version(self.db, source.id, source.current_version_id)
             document = validate_design(current.document)
@@ -208,6 +222,27 @@ class ProjectService:
 
     def get_floors(self, project_id: uuid.UUID) -> list[ProjectFloor]:
         return list(self._get(project_id).floors)
+
+    # --- requirements -----------------------------------------------------------
+
+    def get_requirements(self, project_id: uuid.UUID) -> ProjectRequirements | None:
+        return self._get(project_id).requirements
+
+    def put_requirements(
+        self, project_id: uuid.UUID, requirements: BuildingRequirements
+    ) -> ProjectRequirements:
+        project = self._get(project_id, for_update=True)
+        # Stored in canonical form: every field present, camelCase keys.
+        data = requirements.model_dump(mode="json", by_alias=True)
+        if project.requirements is None:
+            project.requirements = ProjectRequirements(project_id=project.id, data=data)
+        else:
+            project.requirements.data = data
+            project.requirements.updated_at = utcnow()
+        _touch(project)
+        self.db.commit()
+        self.db.refresh(project.requirements)
+        return project.requirements
 
     # --- design versions --------------------------------------------------------
 
@@ -314,3 +349,9 @@ class ProjectService:
         project = self._get(project_id)
         version = get_project_version(self.db, project.id, version_id)
         return project, version, load_document(version.document)
+
+
+def requirements_out(record: ProjectRequirements) -> RequirementsOut:
+    return RequirementsOut.model_validate(
+        {"requirements": record.data, "updatedAt": record.updated_at}
+    )

@@ -9,6 +9,7 @@ from app.models.project import (
     Site,
     VersionSource,
 )
+from app.models.requirements import ProjectRequirements
 from app.models.user import AuthSession, PasswordResetToken, PreferredUnits, User, UserStatus
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "PreferredUnits",
     "Project",
     "ProjectFloor",
+    "ProjectRequirements",
     "ProjectStatus",
     "Site",
     "User",

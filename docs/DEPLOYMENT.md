@@ -29,6 +29,27 @@ pnpm website:dev                  # http://localhost:3100 (calls the API at 127.
 pnpm website:build && pnpm --filter @archnova/website start   # production build on :3100
 ```
 
+App (separate terminal, from the repo root; API running on :8000):
+
+```bash
+pnpm app:web                      # Expo dev server; open http://localhost:8181 in a browser
+pnpm app:start                    # same server; scan the QR code with Expo Go (iOS/Android)
+pnpm --filter @archnova/app export:web   # static web build in apps/mobile/dist
+pnpm --filter @archnova/app serve:web    # preview that build on :8201 with production headers
+```
+
+App configuration (`apps/mobile/.env.example`, copy to `.env.local`):
+`EXPO_PUBLIC_ARCHNOVA_API_URL` (default `http://127.0.0.1:8000/api/v1`) and
+`EXPO_PUBLIC_ARCHNOVA_SITE_URL` (links to terms, privacy and the password-reset
+page). They are compiled into the bundle and are public. Open the web app at
+`http://localhost:8181` (not Expo's default 8081, which another project on
+the development machine uses); it is in the API's default `ARCHNOVA_CORS_ORIGINS`;
+any other origin must be added there. On a physical phone, point
+`EXPO_PUBLIC_ARCHNOVA_API_URL` at the computer's LAN address. Hosting the web
+build requires the security headers in `apps/mobile/scripts/serve-web.mjs`
+(above all the Content-Security-Policy, ADR-017). Native store builds (EAS)
+are not set up.
+
 Website configuration (`apps/website/.env.example`): `ARCHNOVA_API_URL`
 (server-only, default `http://127.0.0.1:8000/api/v1`) and
 `NEXT_PUBLIC_SITE_URL` (canonical/Open Graph origin, read at build time).

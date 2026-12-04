@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_prefix: str = "/api/v1"
     cors_origins: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["http://localhost:3100", "http://localhost:8081"]
+        default_factory=lambda: ["http://localhost:3100", "http://localhost:8181"]
     )
     database_url: str | None = None
     redis_url: str | None = None

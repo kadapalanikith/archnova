@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated, Any, Self
 
 from pydantic import Field, model_validator
@@ -30,9 +31,16 @@ class ProjectOut(APIModel):
     status: ProjectStatus
     current_version_id: uuid.UUID | None
     has_site: bool
+    has_requirements: bool
     floor_count: int
     created_at: datetime
     updated_at: datetime
+
+
+class ProjectSort(StrEnum):
+    UPDATED = "updated"
+    CREATED = "created"
+    NAME = "name"
 
 
 class ProjectDuplicate(APIModel):

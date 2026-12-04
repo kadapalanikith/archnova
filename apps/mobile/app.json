@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "ArchNova",
+    "slug": "archnova",
+    "version": "0.1.0",
+    "orientation": "default",
+    "scheme": "archnova",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f4f1ea",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.archnova"
+    },
+    "android": {
+      "package": "app.archnova",
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "name": "ArchNova",
+      "shortName": "ArchNova",
+      "lang": "en",
+      "themeColor": "#f4f1ea",
+      "backgroundColor": "#f4f1ea"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ]
+  }
+}

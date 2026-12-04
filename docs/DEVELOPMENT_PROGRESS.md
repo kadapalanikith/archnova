@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-05 (Phase 1)
+Last updated: 2026-12-05 (Phase 3)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -14,7 +14,7 @@ anything yet.
 | 0 Repository & architecture | Working development foundation | **Tested** |
 | 1 Branding & marketing website | Deployable marketing site | **Tested** (not deployed) |
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
-| 3 Main application | Navigation, dashboard, project/plot/requirements flows | Not started |
+| 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | Not started |
 | 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | Not started |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
@@ -30,22 +30,24 @@ anything yet.
 | Canonical design schema v1 (Python + JSON Schema + TS) | — | Implemented | Generated TS types; used by the versions API | **Yes** |
 | Schema version upgrade framework | — | Implemented | Used on every read and save | **Yes** |
 | Health / readiness, settings, CORS, body-size limit | — | Implemented | — | **Yes** |
-| PostgreSQL + Alembic migrations | — | Implemented (migration 0001) | Dev DB migrated | **Yes** (upgrade/downgrade/drift test) |
-| Registration, login, logout, logout-all | Website sign-up, sign-in, sign-out (logout-all: API only) | Implemented | Website BFF, HTTP-only cookies | **Yes** (API + e2e) |
-| Sessions: access JWT + rotating refresh, replay detection | Not started | Implemented | — | **Yes** |
-| Password change and reset | Website reset request + reset page (change: API only) | Implemented (reset email only logged in dev) | No email provider | **Yes** |
-| Profile (`/me`) | Website account page (read-only) | Implemented | — | **Yes** |
-| Project CRUD, soft delete, duplicate, pagination | Not started | Implemented | — | **Yes** |
+| PostgreSQL + Alembic migrations | — | Implemented (migrations 0001–0003) | Dev DB migrated | **Yes** (upgrade/downgrade/drift test) |
+| Registration, login, logout, logout-all | Website and app: sign-up, sign-in, sign-out; app: sign out everywhere | Implemented | Website BFF (HTTP-only cookies); app bearer tokens (ADR-017) | **Yes** (API + e2e) |
+| Sessions: access JWT + rotating refresh, replay detection | App: restore at start-up, single-flight refresh, expiry handling | Implemented | App `ApiClient` | **Yes** (API, Jest, e2e) |
+| Password change and reset | Website reset request + reset page; app: reset request, password change | Implemented (reset email only logged in dev) | No email provider | **Yes** |
+| Profile (`/me`) | Website account page (read-only); app account page (name, default units) | Implemented | App | **Yes** |
+| Project CRUD, soft delete, duplicate, pagination, search, sort | App dashboard, cards, settings | Implemented | App | **Yes** (API + e2e) |
 | Ownership isolation (404 for others' projects) | — | Implemented | — | **Yes** (every endpoint) |
-| Site configuration (canonical `Site` validation) | Not started | Implemented | — | **Yes** |
-| Floor programme | Not started | Implemented | — | **Yes** |
-| Immutable design versions, optimistic concurrency, restore | Not started | Implemented (+ DB trigger) | — | **Yes** |
+| Site configuration (canonical `Site` validation) | App plot form: shape, units, orientation, roads, setbacks, limits, preview | Implemented | App | **Yes** (Jest + e2e) |
+| Floor programme | App: floors above ground, basements, heights | Implemented | App | **Yes** |
+| Immutable design versions, optimistic concurrency, restore | App workspace (save plot-and-floors versions) and history (details, restore) | Implemented (+ DB trigger) | App | **Yes** (API, Jest, e2e) |
 | Consistent error format | — | Implemented | — | **Yes** |
 | Rate limiting | — | Not started | — | — |
 | Contact messages (`POST /contact`, honeypot) | Website form | Implemented (migration 0002) | Website `/api/contact` | **Yes** (backend + e2e) |
 | Email verification | Not started | Not started | — | — |
 | Marketing website (17 pages, SEO files, 404) | Implemented | — | — | **Yes** (unit + 60 e2e, axe, 4 widths) |
-| Requirements collection | Not started | Not started | — | — |
+| Design workspace foundation | App: plot view, floor switcher, save version, tool panels marked "not built" | — | — | **Yes** (e2e) |
+| Requirements collection (the brief) | App requirements form | Implemented (migration 0003) | App | **Yes** (API + e2e) |
+| Generated API types (`@archnova/shared-types`) | — | OpenAPI export | Used by the app | **Yes** (`api:check`) |
 | Geometry validation | — | Not started | — | — |
 | Floor-plan generation | Not started | Not started | — | — |
 | 2D editor | Not started | Not started | — | — |
@@ -53,6 +55,74 @@ anything yet.
 | AI assistant | Not started | Not started | — | — |
 | 3D visualisation | Not started | — | — | — |
 | Export / share | Not started | Not started | — | — |
+
+## Phase 3 report (2026-12-05)
+
+### Built
+- **App** (`apps/mobile`): Expo SDK 58, React Native 0.88, React Native Web,
+  Expo Router, TypeScript strict. Screens: sign in, sign up, forgot password,
+  dashboard, new project, project overview, plot and floors, requirements,
+  workspace, version history, project settings, account, 404.
+- **Authentication** against the existing API (no new auth logic, ADR-017):
+  protected routes (`Stack.Protected`), session restored at start-up,
+  single-flight refresh with rotation, refresh ahead of expiry, renew-and-retry
+  on 401, and a clear "session ended" return to sign-in. Refresh token in the
+  Keychain/Keystore on native and `sessionStorage` on the web; access token in
+  memory only. Sign out, sign out everywhere, password change.
+- **Dashboard**: welcome, new project, recent projects (shown when there are
+  more than three), project cards with status, set-up progress, next step and
+  last-modified time, debounced search, status filter, sort, "show more"
+  pagination, empty states for new users and for no matches, and loading and
+  error states with retry.
+- **Projects**: create, view, rename, describe, set status, duplicate (now
+  including requirements), delete with confirmation; another user's project
+  shows "not found".
+- **Plot and floors**: rectangle, tapered and custom (corner list) shapes;
+  metres or feet; orientation as "front faces" or exact north angle (schema
+  convention); road sides and width; per-side setbacks; floors above ground,
+  basements and per-floor heights; optional local limits; a to-scale preview
+  with north arrow; validation before saving (clockwise corners are
+  reoriented, self-intersections refused).
+- **Requirements**: bedrooms, bathrooms (attached), kitchens and style,
+  living rooms, dining, parking (cars, two-wheelers, covered), balconies,
+  staircase, eight additional room types, custom rooms with optional area,
+  notes. Backed by a new API resource (below).
+- **Workspace foundation**: current version, floor switcher, plot view, "save
+  a version" from the plot and floors (ADR-019, no invented geometry), and
+  panels for generation, 2D editor, Vastu, assistant and 3D, each marked
+  "Phase N · not built".
+- **History**: every version with source, message and time; details (floors,
+  rooms, walls, parent, restored-from); restore as a new version with
+  conflict handling.
+- **Backend** (additive): `GET/PUT /projects/{id}/requirements` with migration
+  0003 (`project_requirements`); `q` and `sort` on `GET /projects`;
+  `hasRequirements` on `Project`; duplicate copies requirements; the default
+  CORS origin for the app's dev server moved from 8081 to 8181. The design
+  schema is unchanged (1.0.0).
+- **Shared contract**: `packages/shared-types`, generated from OpenAPI
+  (ADR-020), with `pnpm api:generate` / `pnpm api:check`.
+- **Website fix**: the Vastu demo's "Road faces east" and "Road faces west"
+  presets had their angles swapped (the "main entrance faces" readout
+  contradicted the button). Fixed and covered by the website e2e test.
+
+### Verified
+| Check | Result |
+|---|---|
+| Backend pytest | 144 passed (12 new: requirements, search, sort; authorization matrix extended) |
+| Ruff, Pyright strict | clean |
+| `api:check`, `schema:check` | up to date |
+| App ESLint, tsc (app + e2e) | clean |
+| App Jest | 50 passed (9 suites, incl. routing integration on the real routes) |
+| App e2e (Playwright, exported web build, real API) | 14 passed: the full completion journey, sessions and expiry, isolation, dashboard, validation, custom plots, axe on every screen, no overflow at 375/768/1280 px |
+| Website check, build, e2e | 21 unit, build OK, 60/60 e2e |
+| Dev workflow | `pnpm app:web` serves and builds the dev bundle; sign-in renders in Chrome with no console errors; dev API answers CORS for the app's origin |
+
+Screenshots: `docs/screenshots/app-*.jpg` (index in `docs/screenshots/README.md`).
+
+### Not done / known gaps
+See KNOWN_LIMITATIONS (App section): web token storage trade-off, iOS and
+Android not run, plot checks are input checks only, no unsaved-changes
+warning, separate website and app sessions, no native builds.
 
 ## Phase 1 report (2026-12-05)
 

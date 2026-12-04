@@ -15,6 +15,7 @@ from app.schemas.project import (
     ProjectCreate,
     ProjectDuplicate,
     ProjectOut,
+    ProjectSort,
     ProjectUpdate,
     SiteIn,
     SiteOut,
@@ -23,7 +24,8 @@ from app.schemas.project import (
     VersionRestore,
     VersionSummary,
 )
-from app.services.projects import project_out, site_out
+from app.schemas.requirements import RequirementsIn, RequirementsOut
+from app.services.projects import project_out, requirements_out, site_out
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -55,9 +57,19 @@ def list_projects(
     limit: Limit = 20,
     offset: Offset = 0,
     status_filter: Annotated[ProjectStatus | None, Query(alias="status")] = None,
+    q: Annotated[
+        str | None, Query(max_length=120, description="Search name and description")
+    ] = None,
+    sort: ProjectSort = ProjectSort.UPDATED,
 ) -> Page[ProjectOut]:
     items, total = list_owned_projects(
-        service.db, service.user.id, limit=limit, offset=offset, status=status_filter
+        service.db,
+        service.user.id,
+        limit=limit,
+        offset=offset,
+        status=status_filter,
+        search=q.strip() if q else None,
+        sort=sort,
     )
     return Page(items=[project_out(p) for p in items], total=total, limit=limit, offset=offset)
 
@@ -107,6 +119,24 @@ def get_site(project_id: uuid.UUID, service: ProjectServiceDep) -> SiteOut:
 @router.put("/{project_id}/site", response_model=SiteOut)
 def put_site(project_id: uuid.UUID, body: SiteIn, service: ProjectServiceDep) -> SiteOut:
     return site_out(service.put_site(project_id, body))
+
+
+# --- requirements -------------------------------------------------------------
+
+
+@router.get("/{project_id}/requirements", response_model=RequirementsOut)
+def get_requirements(project_id: uuid.UUID, service: ProjectServiceDep) -> RequirementsOut:
+    record = service.get_requirements(project_id)
+    if record is None:
+        raise NotFoundError("This project has no requirements yet.", code="requirements_not_set")
+    return requirements_out(record)
+
+
+@router.put("/{project_id}/requirements", response_model=RequirementsOut)
+def put_requirements(
+    project_id: uuid.UUID, body: RequirementsIn, service: ProjectServiceDep
+) -> RequirementsOut:
+    return requirements_out(service.put_requirements(project_id, body.requirements))
 
 
 # --- floors -------------------------------------------------------------------

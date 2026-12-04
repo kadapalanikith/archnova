@@ -94,6 +94,17 @@ stored lower-case), `topic` (VARCHAR + CHECK: `general`, `early_access`,
 (≤ 255, nullable), `created_at` (indexed). Not linked to users. No retention
 policy yet.
 
+### `project_requirements` (migration 0003, 1:1 with projects)
+| Column | Type | Notes |
+|---|---|---|
+| `project_id` | uuid PK, FK → projects (cascade) | |
+| `data` | jsonb | canonical `BuildingRequirements` (camelCase), validated by the API |
+| `updated_at` | timestamptz | |
+
+Not part of the design document (ADR-018). Project search (`?q=`) uses `ILIKE`
+on `projects.name` and `description` without an index; fine at per-user
+scale, to revisit if lists grow large.
+
 ## Why floors, rooms and walls are not separate tables
 
 They live inside `design_versions.document`, which is validated against the

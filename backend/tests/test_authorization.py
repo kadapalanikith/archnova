@@ -39,6 +39,8 @@ def _requests(ids: dict[str, str], design: dict[str, Any]) -> list[tuple[str, st
         ("PUT", f"/projects/{p}/site", SITE),
         ("GET", f"/projects/{p}/floors", None),
         ("PUT", f"/projects/{p}/floors", {"floors": [{"level": 0, "name": "G", "heightMm": 3000}]}),
+        ("GET", f"/projects/{p}/requirements", None),
+        ("PUT", f"/projects/{p}/requirements", {"requirements": {}}),
         ("GET", f"/projects/{p}/versions", None),
         ("POST", f"/projects/{p}/versions", {"baseVersionId": v, "document": design}),
         ("GET", f"/projects/{p}/versions/{v}", None),
