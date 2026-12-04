@@ -158,3 +158,29 @@ extensions. Run with `pnpm backend:typecheck`.
 ### ADR-009 Local services on non-default ports
 Postgres listens on 5433 and Redis on 6380 so ArchNova can run alongside other
 local projects; the marketing site will use port 3100.
+
+### ADR-010 Own authentication: session-bound JWT access + rotating refresh tokens
+Access tokens are short-lived (15 min) HS256 JWTs that carry the session id.
+Every request also loads the session, so logout, logout-all, password change
+and account disabling take effect immediately (one indexed lookup per request).
+Refresh tokens are opaque, stored as SHA-256 hashes, and rotated on every use;
+replaying a rotated-out token revokes the session. Passwords use Argon2id.
+Chosen over a managed identity provider to avoid lock-in at this stage;
+revisit when social login or MFA is needed.
+
+### ADR-011 Ownership failures are 404, not 403
+Project lookups are always scoped to the owner in one repository function
+(`app/repositories/projects.py`). Missing, deleted and foreign projects are
+indistinguishable, so IDs cannot be probed for existence.
+
+### ADR-012 Optimistic concurrency on design versions
+Saving a version must name the version it was based on (`baseVersionId`). The
+project row is locked (`SELECT … FOR UPDATE`) while the version number is
+assigned. A stale base gives 409 instead of a silent overwrite, and restore
+works the same way (it creates a new version).
+
+### ADR-013 Synchronous SQLAlchemy
+Endpoints are synchronous and run in FastAPI's thread pool. The workload is
+CPU-bound validation and geometry rather than many concurrent slow I/O calls;
+sync code is simpler to test and works with the geometry libraries. Long jobs
+(generation) will go to a worker queue (Phase 5), not async handlers.

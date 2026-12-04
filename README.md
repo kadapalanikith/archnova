@@ -5,8 +5,9 @@ without drafting skills design a home: enter a plot and requirements, get
 structured floor plans, edit them in 2D, view them in 3D, get optional Vastu
 guidance, and change designs by describing what they want.
 
-> **Status: Phase 0 (foundation).** The design schema, backend skeleton,
-> tooling and documentation exist. No user-facing features yet; see
+> **Status: Phase 2 (backend foundation) complete.** Accounts, sessions,
+> projects, sites, floors and immutable design versions work through the API.
+> There is no website or app yet; see
 > [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
 
 ArchNova output is not a substitute for a licensed architect or structural
@@ -38,8 +39,9 @@ cd backend
 python -m venv .venv
 source .venv/Scripts/activate         # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-cp .env.example .env
-python -m pytest                      # run the backend tests
+cp .env.example .env                  # then set ARCHNOVA_JWT_SECRET (command in the file)
+python -m alembic upgrade head        # create the tables
+python -m pytest                      # run the backend tests (needs Postgres running)
 python -m uvicorn app.main:app --reload  # http://localhost:8000/api/v1/health
 ```
 

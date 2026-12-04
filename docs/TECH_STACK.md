@@ -3,7 +3,7 @@
 Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 **Provisional** (chosen pending a spike; see ARCHITECTURE.md ADRs).
 
-## Installed today (Phase 0)
+## Installed today (Phases 0 and 2)
 
 | Area | Choice | Version | Status |
 |---|---|---|---|
@@ -16,6 +16,11 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | Type checking (Python) | Pyright strict (ADR-008) | 1.1.414 | Adopted |
 | Schema → TS | json-schema-to-typescript, Ajv (tests) | 15 / 8 | Adopted |
 | Local services | Docker Compose: PostgreSQL 17, Redis 7 | — | Adopted |
+| ORM / migrations | SQLAlchemy 2 (sync), Alembic | 2.0.58 / 1.20 | Adopted (Phase 2) |
+| Postgres driver | psycopg 3 (binary build) | 3.x | Adopted (Phase 2) |
+| Password hashing | argon2-cffi (Argon2id) | 25.1 | Adopted (Phase 2) |
+| Access tokens | PyJWT (HS256) | 2.15 | Adopted (Phase 2) |
+| Email validation | email-validator (via Pydantic `EmailStr`) | 2.4 | Adopted (Phase 2) |
 
 ## Chosen for later phases
 
@@ -25,8 +30,6 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | App | Expo + React Native, Expo Router, TanStack Query, Zustand | Planned (Phase 3) | One codebase for iOS, Android and web. |
 | 2D editor | React Native Skia + Gesture Handler + Reanimated | Provisional (ADR-006) | SVG simpler but slower under gestures; Konva is web-only. |
 | 3D | three.js via React Three Fiber (+ expo-gl on native) | Provisional (ADR-007) | Most mature JS 3D stack with RN support. |
-| ORM / migrations | SQLAlchemy 2 + Alembic, psycopg 3 | Planned (Phase 2) | Brief's recommendation; mature. |
-| Auth | Own implementation: Argon2id password hashes, short-lived JWT access + rotating refresh tokens | Planned (Phase 2) | Avoids vendor lock-in; revisit managed auth if social login/MFA are needed. |
 | Geometry | Shapely 2 (GEOS), NumPy | Planned (Phase 4) | Robust polygon ops, offsets (setbacks), intersections. |
 | Layout optimisation | Google OR-Tools CP-SAT | Planned (Phase 5) | Exact constraint solving for room packing; SciPy kept for continuous tweaks only if needed. |
 | LLM | Provider-agnostic interface; provider chosen by evaluation | Planned (Phase 5/8) | See AI_ENGINE.md. |
@@ -48,6 +51,13 @@ transactional email.
   dependency fails with "An Application Control policy has blocked this file",
   prefer a pure-Python or Node alternative, or ask the machine owner to allow
   it; do not disable the policy from code.
+- On first load, Application Control briefly blocked psycopg's compiled
+  driver; later fresh processes loaded it fine. If `import psycopg` fails with
+  "no pq wrapper available", re-run once. If it keeps failing, the fallback is
+  the pure-Python `pg8000` driver (URL scheme `postgresql+pg8000://`).
+- Use `127.0.0.1`, not `localhost`, in database URLs on Windows: `localhost`
+  tries IPv6 `::1` first, which Docker does not serve, and every connection
+  stalls until the connect timeout (measured: 8 s vs 0.02 s).
 - Starlette ≥ 1.10 expects `httpx2` for its test client; `httpx` still works
   but emits a deprecation warning.
 - The same policy blocks the `.exe` launchers that pip creates in

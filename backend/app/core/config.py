@@ -4,13 +4,18 @@ All configuration comes from environment variables prefixed with ``ARCHNOVA_``
 (optionally loaded from ``backend/.env``). Secrets are never hardcoded.
 """
 
+import logging
+import secrets
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["development", "test", "staging", "production"]
+
+_MIN_SECRET_LENGTH = 32
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -29,6 +34,17 @@ class Settings(BaseSettings):
     )
     database_url: str | None = None
     redis_url: str | None = None
+    app_base_url: str = "http://localhost:8081"
+
+    # Authentication
+    jwt_secret: SecretStr | None = None
+    jwt_issuer: str = "archnova"
+    access_token_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    refresh_token_ttl_days: int = Field(default=30, ge=1, le=90)
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+
+    # Largest accepted request body. Design documents are the biggest payloads.
+    max_request_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -45,6 +61,28 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("Wildcard CORS origin is not allowed; list explicit origins.")
         return value
+
+    @field_validator("jwt_secret", mode="before")
+    @classmethod
+    def _empty_secret_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @model_validator(mode="after")
+    def _secrets_required_outside_development(self) -> Self:
+        deployed = self.env in ("staging", "production")
+        secret = self.jwt_secret.get_secret_value() if self.jwt_secret else ""
+        if deployed and len(secret) < _MIN_SECRET_LENGTH:
+            raise ValueError(
+                f"ARCHNOVA_JWT_SECRET must be set to at least {_MIN_SECRET_LENGTH} "
+                f"characters when ARCHNOVA_ENV={self.env}"
+            )
+        if deployed and not self.database_url:
+            raise ValueError(f"ARCHNOVA_DATABASE_URL is required when ARCHNOVA_ENV={self.env}")
+        if self.jwt_secret is None:
+            # Development/test only: an ephemeral key. Tokens stop working on restart.
+            logger.warning("ARCHNOVA_JWT_SECRET is not set; using an ephemeral signing key.")
+            self.jwt_secret = SecretStr(secrets.token_urlsafe(48))
+        return self
 
 
 @lru_cache

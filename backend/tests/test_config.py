@@ -27,3 +27,28 @@ def test_unknown_environment_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ARCHNOVA_ENV", "prod")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_jwt_secret_required_in_production() -> None:
+    with pytest.raises(ValidationError, match="ARCHNOVA_JWT_SECRET"):
+        Settings(env="production", database_url="postgresql+psycopg://u:p@h/db")
+
+
+def test_short_jwt_secret_rejected_in_staging() -> None:
+    with pytest.raises(ValidationError, match="at least 32"):
+        Settings(
+            env="staging",
+            jwt_secret="too-short",  # pyright: ignore[reportArgumentType]
+            database_url="postgresql+psycopg://u:p@h/db",
+        )
+
+
+def test_database_url_required_in_production() -> None:
+    with pytest.raises(ValidationError, match="ARCHNOVA_DATABASE_URL"):
+        Settings(env="production", jwt_secret="s" * 40)  # pyright: ignore[reportArgumentType]
+
+
+def test_development_gets_ephemeral_secret_when_unset() -> None:
+    settings = Settings(env="development", jwt_secret="")  # pyright: ignore[reportArgumentType]
+    assert settings.jwt_secret is not None
+    assert len(settings.jwt_secret.get_secret_value()) >= 32
