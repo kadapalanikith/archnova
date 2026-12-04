@@ -1,0 +1,42 @@
+# Local development services only. Not a production deployment.
+# The credentials below are throwaway development defaults; override them via
+# environment variables and never reuse them outside a developer machine.
+#
+# Host ports default to 5433 (Postgres) and 6380 (Redis) so ArchNova can run
+# beside other local projects that already use 5432/6379. Override with
+# ARCHNOVA_PG_PORT / ARCHNOVA_REDIS_PORT.
+name: archnova-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${ARCHNOVA_PG_USER:-archnova}
+      POSTGRES_PASSWORD: ${ARCHNOVA_PG_PASSWORD:-archnova}
+      POSTGRES_DB: ${ARCHNOVA_PG_DB:-archnova}
+    ports:
+      - "127.0.0.1:${ARCHNOVA_PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${ARCHNOVA_REDIS_PORT:-6380}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:

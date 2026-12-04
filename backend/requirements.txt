@@ -1,0 +1,6 @@
+# Runtime dependencies. Phase 0 installs only what the code uses today;
+# SQLAlchemy/Alembic/psycopg arrive in Phase 2, Shapely/NumPy in Phase 4.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+pydantic>=2.9,<3
+pydantic-settings>=2.6,<3

@@ -1,0 +1,869 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archnova.app/schemas/design/1.0.0.json",
+  "x-generated": "Generated from backend/app/schemas/design/models.py. Do not edit.",
+  "$defs": {
+    "Building": {
+      "additionalProperties": false,
+      "properties": {
+        "plinthHeightMm": {
+          "default": 450,
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "defaults": {
+          "$ref": "#/$defs/BuildingDefaults"
+        },
+        "roof": {
+          "$ref": "#/$defs/Roof"
+        },
+        "floors": {
+          "items": {
+            "$ref": "#/$defs/Floor"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "floors"
+      ],
+      "title": "Building",
+      "type": "object"
+    },
+    "BuildingDefaults": {
+      "additionalProperties": false,
+      "description": "Defaults applied when generating or adding new elements.",
+      "properties": {
+        "exteriorWallThicknessMm": {
+          "default": 230,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "interiorWallThicknessMm": {
+          "default": 115,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "floorHeightMm": {
+          "default": 3000,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        }
+      },
+      "title": "BuildingDefaults",
+      "type": "object"
+    },
+    "ConstraintSource": {
+      "enum": [
+        "user",
+        "regulation"
+      ],
+      "title": "ConstraintSource",
+      "type": "string"
+    },
+    "DesignConstraints": {
+      "additionalProperties": false,
+      "description": "Limits the design must respect. All optional; unset means unconstrained.\n\n``source`` records whether the values came from the user or from a\n(user-confirmed) local regulation, so the UI can explain them.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ConstraintSource",
+          "default": "user"
+        },
+        "maxFloors": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "maxHeightMm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "maxGroundCoverageRatio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "maxFloorAreaRatio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "DesignConstraints",
+      "type": "object"
+    },
+    "DesignMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "displayUnits": {
+          "$ref": "#/$defs/DisplayUnits",
+          "default": "metric"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance",
+          "default": "manual"
+        },
+        "generatorVersion": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "DesignMetadata",
+      "type": "object"
+    },
+    "DisplayUnits": {
+      "enum": [
+        "metric",
+        "imperial"
+      ],
+      "title": "DisplayUnits",
+      "type": "string"
+    },
+    "DoorOperation": {
+      "enum": [
+        "hinged_single",
+        "hinged_double",
+        "sliding",
+        "folding"
+      ],
+      "title": "DoorOperation",
+      "type": "string"
+    },
+    "DoorSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/DoorOperation",
+          "default": "hinged_single"
+        },
+        "hingeEnd": {
+          "$ref": "#/$defs/WallEnd",
+          "default": "start"
+        },
+        "swingSide": {
+          "$ref": "#/$defs/WallSide",
+          "default": "left"
+        },
+        "isMainEntrance": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "title": "DoorSpec",
+      "type": "object"
+    },
+    "EdgeSetback": {
+      "additionalProperties": false,
+      "properties": {
+        "edgeIndex": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "distanceMm": {
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "edgeIndex",
+        "distanceMm"
+      ],
+      "title": "EdgeSetback",
+      "type": "object"
+    },
+    "Floor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "level": {
+          "description": "0 is the ground floor; negative is basement.",
+          "maximum": 10,
+          "minimum": -3,
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "heightMm": {
+          "description": "Floor-to-floor height.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "rooms": {
+          "items": {
+            "$ref": "#/$defs/Room"
+          },
+          "type": "array"
+        },
+        "walls": {
+          "items": {
+            "$ref": "#/$defs/Wall"
+          },
+          "type": "array"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/$defs/Opening"
+          },
+          "type": "array"
+        },
+        "staircases": {
+          "items": {
+            "$ref": "#/$defs/Staircase"
+          },
+          "type": "array"
+        },
+        "furniture": {
+          "items": {
+            "$ref": "#/$defs/FurnitureItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "level",
+        "name",
+        "heightMm"
+      ],
+      "title": "Floor",
+      "type": "object"
+    },
+    "FurnitureItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "catalogId": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "center": {
+          "$ref": "#/$defs/Point"
+        },
+        "rotationDeg": {
+          "default": 0,
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "type": "number"
+        },
+        "widthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "depthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "heightMm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roomId": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "catalogId",
+        "center",
+        "widthMm",
+        "depthMm"
+      ],
+      "title": "FurnitureItem",
+      "type": "object"
+    },
+    "Opening": {
+      "additionalProperties": false,
+      "description": "A door, window or passage hosted by a wall.\n\n``offsetMm`` is measured along the wall from its start point to the\nopening's near edge.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "wallId": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/OpeningKind"
+        },
+        "offsetMm": {
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "widthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "heightMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "sillHeightMm": {
+          "default": 0,
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "door": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DoorSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindowSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "wallId",
+        "kind",
+        "offsetMm",
+        "widthMm",
+        "heightMm"
+      ],
+      "title": "Opening",
+      "type": "object"
+    },
+    "OpeningKind": {
+      "enum": [
+        "door",
+        "window",
+        "passage"
+      ],
+      "title": "OpeningKind",
+      "type": "string"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1000000.0,
+          "minimum": -1000000.0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1000000.0,
+          "minimum": -1000000.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Provenance": {
+      "enum": [
+        "manual",
+        "generator",
+        "assistant",
+        "import"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "RoadFrontage": {
+      "additionalProperties": false,
+      "description": "A road running along one edge of the site boundary.",
+      "properties": {
+        "edgeIndex": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "widthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "edgeIndex",
+        "widthMm"
+      ],
+      "title": "RoadFrontage",
+      "type": "object"
+    },
+    "Roof": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/RoofType",
+          "default": "flat"
+        },
+        "parapetHeightMm": {
+          "default": 1000,
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "pitchDeg": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 60,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Roof",
+      "type": "object"
+    },
+    "RoofType": {
+      "enum": [
+        "flat",
+        "shed",
+        "gable",
+        "hip"
+      ],
+      "title": "RoofType",
+      "type": "string"
+    },
+    "Room": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/RoomType"
+        },
+        "boundary": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "maxItems": 512,
+          "minItems": 3,
+          "type": "array"
+        },
+        "ceilingHeightMm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "boundary"
+      ],
+      "title": "Room",
+      "type": "object"
+    },
+    "RoomType": {
+      "enum": [
+        "living",
+        "dining",
+        "kitchen",
+        "master_bedroom",
+        "bedroom",
+        "guest_bedroom",
+        "children_bedroom",
+        "bathroom",
+        "toilet",
+        "pooja",
+        "study",
+        "utility",
+        "store",
+        "foyer",
+        "corridor",
+        "staircase",
+        "balcony",
+        "terrace",
+        "parking",
+        "garden",
+        "other"
+      ],
+      "title": "RoomType",
+      "type": "string"
+    },
+    "Setbacks": {
+      "additionalProperties": false,
+      "description": "Required open distance from each boundary edge.\n\n``perEdge`` overrides ``defaultMm`` for the listed edges.",
+      "properties": {
+        "defaultMm": {
+          "default": 0,
+          "maximum": 1000000.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        "perEdge": {
+          "items": {
+            "$ref": "#/$defs/EdgeSetback"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Setbacks",
+      "type": "object"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "maxItems": 512,
+          "minItems": 3,
+          "type": "array"
+        },
+        "northAngleDeg": {
+          "default": 0,
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "type": "number"
+        },
+        "roads": {
+          "items": {
+            "$ref": "#/$defs/RoadFrontage"
+          },
+          "type": "array"
+        },
+        "setbacks": {
+          "$ref": "#/$defs/Setbacks"
+        }
+      },
+      "required": [
+        "boundary"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "StairType": {
+      "enum": [
+        "straight",
+        "l_shaped",
+        "u_shaped",
+        "spiral"
+      ],
+      "title": "StairType",
+      "type": "string"
+    },
+    "Staircase": {
+      "additionalProperties": false,
+      "description": "A stair whose footprint lies on this floor and rises to ``toLevel``.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/StairType"
+        },
+        "boundary": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "maxItems": 512,
+          "minItems": 3,
+          "type": "array"
+        },
+        "toLevel": {
+          "type": "integer"
+        },
+        "widthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "riserHeightMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "treadDepthMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "boundary",
+        "toLevel",
+        "widthMm",
+        "riserHeightMm",
+        "treadDepthMm"
+      ],
+      "title": "Staircase",
+      "type": "object"
+    },
+    "Wall": {
+      "additionalProperties": false,
+      "description": "A straight wall segment along its centreline.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "thicknessMm": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/$defs/WallKind"
+        },
+        "heightMm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides the floor height when set."
+        },
+        "loadBearing": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "thicknessMm",
+        "kind"
+      ],
+      "title": "Wall",
+      "type": "object"
+    },
+    "WallEnd": {
+      "enum": [
+        "start",
+        "end"
+      ],
+      "title": "WallEnd",
+      "type": "string"
+    },
+    "WallKind": {
+      "enum": [
+        "exterior",
+        "interior",
+        "parapet"
+      ],
+      "title": "WallKind",
+      "type": "string"
+    },
+    "WallSide": {
+      "description": "Side of a wall when walking from its start to its end.",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "title": "WallSide",
+      "type": "string"
+    },
+    "WindowOperation": {
+      "enum": [
+        "casement",
+        "sliding",
+        "fixed",
+        "louvered"
+      ],
+      "title": "WindowOperation",
+      "type": "string"
+    },
+    "WindowSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/WindowOperation",
+          "default": "casement"
+        }
+      },
+      "title": "WindowSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root of a design. Drives 2D, 3D, Vastu analysis, AI edits and export.",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/DesignMetadata"
+    },
+    "site": {
+      "$ref": "#/$defs/Site"
+    },
+    "constraints": {
+      "$ref": "#/$defs/DesignConstraints"
+    },
+    "building": {
+      "$ref": "#/$defs/Building"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "metadata",
+    "site",
+    "building"
+  ],
+  "title": "DesignDocument",
+  "type": "object"
+}

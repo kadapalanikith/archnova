@@ -1,0 +1,19 @@
+{
+  "name": "archnova",
+  "private": true,
+  "description": "ArchNova — AI-assisted architectural design platform (monorepo root)",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "backend:typecheck": "pyright -p backend",
+    "schema:generate": "python scripts/generate_design_schema.py && pnpm --filter @archnova/design-schema generate:types",
+    "schema:check": "python scripts/generate_design_schema.py --check && pnpm --filter @archnova/design-schema check",
+    "infra:up": "docker compose -f infrastructure/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infrastructure/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "pyright": "^1.1.400"
+  }
+}
