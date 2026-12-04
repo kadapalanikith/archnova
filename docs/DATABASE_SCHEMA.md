@@ -86,6 +86,14 @@ numbering or provenance. The reference columns `created_by`,
 which is what `ON DELETE SET NULL` does when a user or version is deleted.
 Rows are deleted only by cascade when their project is deleted.
 
+### `contact_messages` (migration 0002)
+
+Messages from the website contact form: `id`, `name` (≤ 80), `email` (≤ 254,
+stored lower-case), `topic` (VARCHAR + CHECK: `general`, `early_access`,
+`professional`, `privacy`, `support`), `message` (text), `user_agent`
+(≤ 255, nullable), `created_at` (indexed). Not linked to users. No retention
+policy yet.
+
 ## Why floors, rooms and walls are not separate tables
 
 They live inside `design_versions.document`, which is validated against the
@@ -97,7 +105,6 @@ the reasoning and for when read-only projection tables would be added.
 
 | Table | Phase |
 |---|---|
-| `waitlist_entries` | 1 |
 | `requirements` (structured building programme per project) | 3 |
 | `generation_jobs` | 5 |
 | `design_operations` (operation log for undo/redo and AI edits) | 6 / 8 |

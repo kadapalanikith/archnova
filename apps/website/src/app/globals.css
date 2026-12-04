@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/*
+ * ArchNova design tokens. A drafting-sheet palette: warm paper, ink, one
+ * terracotta accent used sparingly, sage for Vastu, and a near-black "night"
+ * for the 3D lightbox sections. Contrast for every text colour on paper is
+ * checked by the accessibility tests (axe).
+ */
+@theme {
+  --color-paper: #f4f1ea;
+  --color-paper-deep: #ebe6da;
+  --color-paper-raised: #faf8f3;
+  --color-ink: #1a1917;
+  --color-ink-soft: #3d3a34;
+  --color-graphite: #5f5b52;
+  --color-rule: #d5cfc1;
+  --color-rule-strong: #b9b1a0;
+  --color-accent: #b0412a;
+  --color-accent-deep: #8c3220;
+  --color-accent-wash: #f1ddd3;
+  --color-sage: #4f5e44;
+  --color-sage-wash: #e1e6d6;
+  --color-night: #151613;
+  --color-night-soft: #22231f;
+  --color-night-line: #3a3b35;
+  --color-night-text: #e9e5da;
+  --color-night-muted: #a9a496;
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+
+  --ease-draft: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-feature-settings: "ss01", "kern";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer utilities {
+  /* Faint drafting grid: 8 mm minor, 40 mm major (at screen scale). */
+  .bg-drafting {
+    background-image:
+      linear-gradient(to right, rgb(26 25 23 / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(26 25 23 / 0.055) 1px, transparent 1px),
+      linear-gradient(to right, rgb(26 25 23 / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(26 25 23 / 0.025) 1px, transparent 1px);
+    background-size:
+      120px 120px,
+      120px 120px,
+      24px 24px,
+      24px 24px;
+  }
+  .bg-drafting-night {
+    background-image:
+      linear-gradient(to right, rgb(233 229 218 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(233 229 218 / 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgb(26 25 23 / 0.16) 0 1px,
+      transparent 1px 7px
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes plan-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.plan-in {
+  animation: plan-in 600ms var(--ease-draft) both;
+}

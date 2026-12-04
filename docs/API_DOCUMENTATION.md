@@ -156,11 +156,21 @@ The stored form is the canonical serialisation, with defaults filled in. Reads
 return the document upgraded to the current schema version; `schemaVersion` in
 the summary records the version it was saved with.
 
+## Contact — `/contact`
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/contact` | `{name, email, topic?, message, website?}` | 202 `{received: true}` |
+
+`name` 1–80 characters (not blank), `email` valid, `topic` one of `general`
+(default), `early_access`, `professional`, `privacy`, `support`, `message`
+10–5000 characters. `website` is a honeypot: when it is non-empty the response
+is the same 202 but nothing is stored. No authentication; no rate limiting yet.
+
 ## Planned
 
 | Phase | Endpoints |
 |---|---|
-| 1 | `POST /waitlist` |
 | 3 | `PUT /projects/{id}/requirements` |
 | 5 | `POST /projects/{id}/generations` (async job), `GET /generations/{jobId}` |
 | 6 | `POST /projects/{id}/operations` (preview / apply) |

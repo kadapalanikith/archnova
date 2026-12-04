@@ -21,12 +21,18 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | Password hashing | argon2-cffi (Argon2id) | 25.1 | Adopted (Phase 2) |
 | Access tokens | PyJWT (HS256) | 2.15 | Adopted (Phase 2) |
 | Email validation | email-validator (via Pydantic `EmailStr`) | 2.4 | Adopted (Phase 2) |
+| Website framework | Next.js (App Router, Turbopack), React | 16.5 / 19.3 | Adopted (Phase 1) |
+| Website language | TypeScript (strict, `noUncheckedIndexedAccess`) | 5.9 | Adopted (Phase 1) |
+| Styling | Tailwind CSS (`@theme` tokens, PostCSS plugin) | 4.3 | Adopted (Phase 1) |
+| Animation | Motion (`motion/react`, formerly Framer Motion) | 14.14 | Adopted (Phase 1) |
+| Fonts | Instrument Serif, IBM Plex Sans, IBM Plex Mono via `next/font` (self-hosted at build) | — | Adopted (Phase 1) |
+| Website lint | ESLint 9 + eslint-config-next (core-web-vitals, typescript) | 9 / 16.5 | Adopted (Phase 1) |
+| Website tests | Vitest; Playwright with installed Chrome; axe-core | 5 / 1.65 / 4.14 | Adopted (Phase 1) |
 
 ## Chosen for later phases
 
 | Area | Choice | Status | Why / alternatives considered |
 |---|---|---|---|
-| Marketing site | Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion | Planned (Phase 1) | SEO and static generation; brief's recommendation. |
 | App | Expo + React Native, Expo Router, TanStack Query, Zustand | Planned (Phase 3) | One codebase for iOS, Android and web. |
 | 2D editor | React Native Skia + Gesture Handler + Reanimated | Provisional (ADR-006) | SVG simpler but slower under gestures; Konva is web-only. |
 | 3D | three.js via React Three Fiber (+ expo-gl on native) | Provisional (ADR-007) | Most mature JS 3D stack with RN support. |

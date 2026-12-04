@@ -22,6 +22,19 @@ python -m uvicorn app.main:app --reload --port 8000
 
 Stop services with `pnpm infra:down` (data persists in Docker volumes).
 
+Website (separate terminal, from the repo root):
+
+```bash
+pnpm website:dev                  # http://localhost:3100 (calls the API at 127.0.0.1:8000)
+pnpm website:build && pnpm --filter @archnova/website start   # production build on :3100
+```
+
+Website configuration (`apps/website/.env.example`): `ARCHNOVA_API_URL`
+(server-only, default `http://127.0.0.1:8000/api/v1`) and
+`NEXT_PUBLIC_SITE_URL` (canonical/Open Graph origin, read at build time).
+Behind HTTPS, the auth cookies are marked `Secure` automatically in
+production builds.
+
 ## Required configuration
 
 | Variable | Required | Notes |
@@ -30,7 +43,7 @@ Stop services with `pnpm infra:down` (data persists in Docker volumes).
 | `ARCHNOVA_DATABASE_URL` | staging/production | `postgresql+psycopg://user:pass@host:port/db` |
 | `ARCHNOVA_JWT_SECRET` | staging/production (≥ 32 chars) | in development an ephemeral key is generated, so tokens die on restart |
 | `ARCHNOVA_CORS_ORIGINS` | yes | comma-separated, no wildcard |
-| `ARCHNOVA_APP_BASE_URL` | yes | used in password-reset links |
+| `ARCHNOVA_APP_BASE_URL` | yes | origin of the web front end; reset emails link to `<origin>/reset-password` (the website serves it; `http://localhost:3100` locally) |
 | `ARCHNOVA_ACCESS_TOKEN_TTL_SECONDS`, `ARCHNOVA_REFRESH_TOKEN_TTL_DAYS`, `ARCHNOVA_PASSWORD_RESET_TTL_MINUTES`, `ARCHNOVA_MAX_REQUEST_BYTES` | no | defaults 900 / 30 / 30 / 5 MiB |
 
 The app refuses to start in staging or production without a strong JWT secret

@@ -11,7 +11,11 @@
     "schema:generate": "python scripts/generate_design_schema.py && pnpm --filter @archnova/design-schema generate:types",
     "schema:check": "python scripts/generate_design_schema.py --check && pnpm --filter @archnova/design-schema check",
     "infra:up": "docker compose -f infrastructure/docker-compose.yml up -d",
-    "infra:down": "docker compose -f infrastructure/docker-compose.yml down"
+    "infra:down": "docker compose -f infrastructure/docker-compose.yml down",
+    "website:dev": "pnpm --filter @archnova/website dev",
+    "website:build": "pnpm --filter @archnova/website build",
+    "website:check": "pnpm --filter @archnova/website lint && pnpm --filter @archnova/website typecheck && pnpm --filter @archnova/website test",
+    "website:e2e": "pnpm --filter @archnova/website e2e"
   },
   "devDependencies": {
     "pyright": "^1.1.400"

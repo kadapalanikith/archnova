@@ -1,5 +1,6 @@
 """SQLAlchemy models. Importing this package registers every table on Base.metadata."""
 
+from app.models.contact import ContactMessage, ContactTopic
 from app.models.project import (
     DesignVersion,
     Project,
@@ -12,6 +13,8 @@ from app.models.user import AuthSession, PasswordResetToken, PreferredUnits, Use
 
 __all__ = [
     "AuthSession",
+    "ContactMessage",
+    "ContactTopic",
     "DesignVersion",
     "PasswordResetToken",
     "PreferredUnits",

@@ -184,3 +184,27 @@ Endpoints are synchronous and run in FastAPI's thread pool. The workload is
 CPU-bound validation and geometry rather than many concurrent slow I/O calls;
 sync code is simpler to test and works with the geometry libraries. Long jobs
 (generation) will go to a worker queue (Phase 5), not async handlers.
+
+### ADR-014 Website auth through a backend-for-frontend with HTTP-only cookies
+The marketing website never gives tokens to browser JavaScript. Next.js route
+handlers (`apps/website/src/app/api/*`) call the API server-side and store the
+access token (path `/`, SameSite lax) and refresh token (path `/api/auth`,
+SameSite strict) in HTTP-only cookies. State-changing routes reject requests
+whose `Origin` is not the site itself. The API contract is unchanged: the
+same endpoints serve the future app, which will hold tokens in secure device
+storage instead. Trade-off: the API sees the website server's IP, not the
+visitor's (no `X-Forwarded-For` is trusted yet).
+
+### ADR-015 Website drawings rendered from the canonical design document
+Plans, 3D views and Vastu zone diagrams on the website are SVG drawn in the
+browser from one design document (schema 1.0.0) instead of images or a WebGL
+library. They stay consistent with each other, are accessible (titled SVG),
+cost no image weight, and exercise the schema early. The 3D renderer is a
+small projector with back-face culling and painter's sorting, adequate for
+axis-aligned walls; it is not the Phase 9 viewer (ADR-007).
+
+### ADR-016 Contact messages stored by the API
+`POST /api/v1/contact` stores website messages in `contact_messages`
+(migration 0002) and silently drops submissions with a filled honeypot field.
+No email is sent and there is no admin view yet; messages are read in the
+database until those exist.

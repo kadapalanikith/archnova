@@ -5,9 +5,11 @@ without drafting skills design a home: enter a plot and requirements, get
 structured floor plans, edit them in 2D, view them in 3D, get optional Vastu
 guidance, and change designs by describing what they want.
 
-> **Status: Phase 2 (backend foundation) complete.** Accounts, sessions,
+> **Status: Phases 0, 1 and 2 complete.** The marketing website
+> (apps/website) is built and tested, with sign-up, sign-in and contact
+> connected to the API. Accounts, sessions,
 > projects, sites, floors and immutable design versions work through the API.
-> There is no website or app yet; see
+> There is no design app yet; see
 > [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md).
 
 ArchNova output is not a substitute for a licensed architect or structural
@@ -48,6 +50,10 @@ python -m uvicorn app.main:app --reload  # http://localhost:8000/api/v1/health
 From the repo root (backend venv active): `pnpm backend:typecheck`,
 `pnpm schema:generate`, `pnpm schema:check`.
 
+Website (with the API running on :8000): `pnpm website:dev` →
+http://localhost:3100. Checks: `pnpm website:check`; end-to-end:
+`pnpm website:build && pnpm website:e2e` (see docs/TESTING.md).
+
 ## Documentation
 
 | Doc | Contents |
@@ -55,7 +61,7 @@ From the repo root (backend venv active): `pnpm backend:typecheck`,
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | system design and decision log (ADRs) |
 | [TECH_STACK](docs/TECH_STACK.md) | technologies, versions, status |
 | [DESIGN_SCHEMA](docs/DESIGN_SCHEMA.md) | the canonical design document |
-| [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md) | planned tables |
+| [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md) | tables, implemented and planned |
 | [API_DOCUMENTATION](docs/API_DOCUMENTATION.md) | endpoints |
 | [AI_ENGINE](docs/AI_ENGINE.md) | how the LLM is constrained |
 | [VASTU_ENGINE](docs/VASTU_ENGINE.md) | sourced, advisory Vastu rules |

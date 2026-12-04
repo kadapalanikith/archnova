@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-04 (Phase 2)
+Last updated: 2026-12-05 (Phase 1)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -12,7 +12,7 @@ anything yet.
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 Repository & architecture | Working development foundation | **Tested** |
-| 1 Branding & marketing website | Deployable marketing site | Not started |
+| 1 Branding & marketing website | Deployable marketing site | **Tested** (not deployed) |
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | Not started |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | Not started |
@@ -31,10 +31,10 @@ anything yet.
 | Schema version upgrade framework | — | Implemented | Used on every read and save | **Yes** |
 | Health / readiness, settings, CORS, body-size limit | — | Implemented | — | **Yes** |
 | PostgreSQL + Alembic migrations | — | Implemented (migration 0001) | Dev DB migrated | **Yes** (upgrade/downgrade/drift test) |
-| Registration, login, logout, logout-all | Not started | Implemented | — | **Yes** |
+| Registration, login, logout, logout-all | Website sign-up, sign-in, sign-out (logout-all: API only) | Implemented | Website BFF, HTTP-only cookies | **Yes** (API + e2e) |
 | Sessions: access JWT + rotating refresh, replay detection | Not started | Implemented | — | **Yes** |
-| Password change and reset | Not started | Implemented (reset email only logged in dev) | No email provider | **Yes** |
-| Profile (`/me`) | Not started | Implemented | — | **Yes** |
+| Password change and reset | Website reset request + reset page (change: API only) | Implemented (reset email only logged in dev) | No email provider | **Yes** |
+| Profile (`/me`) | Website account page (read-only) | Implemented | — | **Yes** |
 | Project CRUD, soft delete, duplicate, pagination | Not started | Implemented | — | **Yes** |
 | Ownership isolation (404 for others' projects) | — | Implemented | — | **Yes** (every endpoint) |
 | Site configuration (canonical `Site` validation) | Not started | Implemented | — | **Yes** |
@@ -42,8 +42,9 @@ anything yet.
 | Immutable design versions, optimistic concurrency, restore | Not started | Implemented (+ DB trigger) | — | **Yes** |
 | Consistent error format | — | Implemented | — | **Yes** |
 | Rate limiting | — | Not started | — | — |
+| Contact messages (`POST /contact`, honeypot) | Website form | Implemented (migration 0002) | Website `/api/contact` | **Yes** (backend + e2e) |
 | Email verification | Not started | Not started | — | — |
-| Marketing website | Not started | — | — | — |
+| Marketing website (17 pages, SEO files, 404) | Implemented | — | — | **Yes** (unit + 60 e2e, axe, 4 widths) |
 | Requirements collection | Not started | Not started | — | — |
 | Geometry validation | — | Not started | — | — |
 | Floor-plan generation | Not started | Not started | — | — |
@@ -52,6 +53,60 @@ anything yet.
 | AI assistant | Not started | Not started | — | — |
 | 3D visualisation | Not started | — | — | — |
 | Export / share | Not started | Not started | — | — |
+
+## Phase 1 report (2026-12-05)
+
+### Built
+- **Website** (`apps/website`): Next.js 16, React 19, TypeScript strict,
+  Tailwind 4, Motion. Pages: home, features, how it works, AI floor-plan
+  generation, 2D and 3D design, Vastu intelligence, pricing, about, contact,
+  FAQ, privacy, terms, sign-up, sign-in, forgot/reset password, account,
+  404; `sitemap.xml`, `robots.txt`, icon, Open Graph image, JSON-LD
+  (Organization, WebSite, FAQPage), per-page titles, descriptions and
+  canonicals; security headers.
+- **Design system**: drafting-paper palette, Instrument Serif / IBM Plex,
+  shared UI components (buttons, section headings, sheet frames, status
+  badges, demo notices, segmented control, form fields).
+- **Drawings from data**: a hand-drawn sample design (schema 1.0.0, validated
+  in tests) rendered as dimensioned plans, an interactive 3D view (plan ↔
+  model, floors, exploded, rotate), a step-by-step generation walkthrough, a
+  scripted assistant with live checks (accept, reject, undo, refusals), and a
+  Vastu direction-zone demo that recomputes with orientation. All demos are
+  labelled; no Vastu recommendations are shown.
+- **Honest content**: every capability carries an available / in development /
+  planned status from one source; no testimonials, customer numbers or prices;
+  early access is free and paid plans are "to be announced"; legal pages are
+  marked as drafts pending legal review.
+- **Auth connected** after checking the API contract: BFF route handlers keep
+  tokens in HTTP-only cookies, check `Origin` on POSTs, renew expired access
+  tokens with refresh rotation (ADR-014).
+- **Backend**: `POST /api/v1/contact` with `contact_messages` (migration
+  0002), 4 tests; `.env.example` now points reset links at the website.
+
+### Verified
+- Backend: 132 tests pass (128 + 4 contact); Ruff and Pyright clean; migration
+  0002 applied to the dev database and covered by the drift test.
+- Website: ESLint clean, `tsc` clean, 21 Vitest tests pass.
+- Manually against the running API: register (201, cookies set), session
+  (200), wrong password (401 message), cross-origin POST (403), logout (204,
+  then signed out), contact (202).
+- Every page loaded in Chrome without console errors (a hydration mismatch in
+  the 3D view's `viewBox` was found and fixed by rounding).
+- Production build passes (30 routes; 23 static, auth/account dynamic).
+- Playwright, production build against a real backend and a fresh
+  `archnova_e2e` database: **60/60 pass** — every page (status, one h1, title,
+  description, no console errors), every internal link and CTA, axe WCAG 2.1
+  A/AA on every page and the mobile menu (0 violations), no horizontal
+  overflow at 375/768/1280/1920 px, menus and focus handling, every demo, the
+  full auth journey including refresh-token renewal and cookie flags,
+  cross-origin rejection, and the contact form.
+- Screenshots reviewed by eye and saved in `docs/screenshots/` (desktop 1440
+  px for every public page, mobile 390 px for four pages).
+
+### Notes
+- The planned `POST /waitlist` was not built: early access *is* an account,
+  so a separate waiting list would duplicate sign-up.
+- Not deployed; no hosting chosen yet (Phase 10).
 
 ## Phase 2 report (2026-12-04)
 

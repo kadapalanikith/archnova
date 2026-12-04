@@ -21,6 +21,11 @@ build/
 .expo/
 web-build/
 *.tsbuildinfo
+next-env.d.ts
+
+# Playwright output
+test-results/
+playwright-report/
 
 # Environment and secrets (never commit real values; *.example files are allowed)
 .env
