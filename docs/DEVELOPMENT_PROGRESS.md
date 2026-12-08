@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-08 (Phase 4)
+Last updated: 2026-12-09 (Phase 5, M1)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | Not started |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1 of 8 tested) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -50,12 +50,41 @@ anything yet.
 | Generated API types (`@archnova/shared-types`) | — | OpenAPI export | Used by the app | **Yes** (`api:check`) |
 | Geometry engine: plot, buildable area, rooms, walls, openings, stairs, floors, validation report (53 rules) | Not yet (Phase 6) | Implemented | `/geometry/*`, project site/version analysis | **Yes** (unit, property, API) |
 | Geometry operations (atomic, undoable, policy) | Not yet (Phase 6/8) | Implemented | `POST /geometry/operations` (stateless) | **Yes** (unit, property, API) |
-| Floor-plan generation | Not started | Not started | — | — |
+| Requirements normalisation (programme, priorities, conflicts) | Not yet (M8) | Implemented | `POST /generation/normalize` (stateless) | **Yes** (unit, property, API) |
+| Floor-plan generation (layouts) | Not started | Not started | — | — |
 | 2D editor | Not started | Not started | — | — |
 | Vastu analysis | Not started | Not started | — | — |
 | AI assistant | Not started | Not started | — | — |
 | 3D visualisation | Not started | — | — | — |
 | Export / share | Not started | Not started | — | — |
+
+## Phase 5 plan and progress
+
+Decisions (2026-12-09, ADR-028): the LLM layer gets an interface and a scripted
+fake only, with no real provider yet. Vastu gets a direction engine and the
+user's own preferences, with no traditional rules shipped.
+
+| # | Milestone | Status |
+|---|---|---|
+| M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
+| M2 | Relationship and scoring rules registry; hard constraints before soft scores | Not started |
+| M3 | Deterministic single-floor layout generator (seeded, bounded attempts, Phase 4 validation) | Not started |
+| M4 | Multiple floors and stair continuity | Not started |
+| M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
+| M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
+| M7 | LLM interface and fake provider: interpret notes, explain plans, propose operations | Not started |
+| M8 | App flow: requirements review, generation progress, candidates, findings, accept | Not started |
+
+### M1 report (2026-12-09)
+- `app/engines/generation` (`preferences.py`, `programme.py`) and
+  `POST /generation/normalize`. OpenAPI and shared types regenerated. Design
+  schema unchanged.
+- Tests: 30 engine tests (including 2 property tests and an import guard) and
+  4 API tests. The full backend suite gives 378 passed, 0 failed (1 known
+  NumPy warning, see KNOWN_LIMITATIONS). Ruff and Pyright strict are clean;
+  `api:check`, `schema:check` and the app `tsc` pass.
+- A property test found that the same adjacency could be given twice with
+  different priorities. Such duplicates are now refused at validation.
 
 ## Phase 4 report (2026-12-08)
 

@@ -1,6 +1,10 @@
 # Vastu Engine
 
-Status: **Not started.** No rules have been written yet.
+Status: **Not started.** No rules have been written yet. Decision 2026-12-09
+(ARCHITECTURE ADR-028): Phase 5 builds the direction-zone computation and a
+registry that accepts only sourced, reviewed rule packs, and scores only
+direction preferences the user states. The normaliser already accepts those
+preferences (`preferences.vastu`) but nothing scores them yet.
 
 ## Position
 

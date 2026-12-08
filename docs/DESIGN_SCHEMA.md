@@ -2,8 +2,10 @@
 
 Status: **Implemented and tested** (structure and validation). Used by the
 versions API (Phase 2), the app (Phase 3) and the geometry engine (Phase 4).
-**Unchanged at 1.0.0 by Phase 4**: the engine reads documents and computes
-everything else.
+**Unchanged at 1.0.0 by Phases 4 and 5 (so far)**: the engines read documents
+and compute everything else. The Phase 5 programme (normalised requirements,
+`POST /generation/normalize`) is generator input: it is not part of the design
+document and is not stored.
 
 | Artefact | Path | Edited by |
 |---|---|---|

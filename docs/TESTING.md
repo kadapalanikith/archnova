@@ -83,7 +83,7 @@ Application commits become savepoint releases inside that transaction. Point
 the tests at another server with `ARCHNOVA_TEST_DATABASE_URL`. If Postgres is
 unreachable, the run stops with a message instead of failing test by test.
 
-## Backend and schema suites: 341 backend tests + 5 Node tests
+## Backend and schema suites: 378 backend tests + 5 Node tests
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -109,6 +109,8 @@ unreachable, the run stops with a message instead of failing test by test.
 | `test_migrations.py` | 1 | upgrade → downgrade → upgrade on an empty database; models and migration have no drift |
 | `test_health.py`, `test_config.py` | 5 + 7 | liveness/readiness, docs off in production, CORS, secret and URL requirements |
 | `test_contact_api.py` | 4 | message stored with normalised email and user agent, default topic, honeypot accepted but not stored, validation |
+| `generation/test_programme.py` | 30 | brief → rooms (ids, names, attached bathrooms, dining arrangements, parking); programme satisfies the geometry engine's brief check (property); defaults optional and replaced per kind; preferences never made mandatory (property); duplicates refused; every conflict code; buildable capacity from Phase 4; Vastu only when enabled; determinism; no I/O imports |
+| `test_generation_api.py` | 4 | `POST /generation/normalize`: programme shape, determinism, conflicts as 200 with `feasible: false`, 422 for invalid input, 401 |
 | `packages/design-schema/test/schema.test.mjs` | 5 | JSON Schema accepts fixtures and rejects malformed documents |
 
 ## Strategy by phase

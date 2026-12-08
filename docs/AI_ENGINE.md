@@ -1,7 +1,9 @@
 # AI Engine
 
 Status: **Not started.** This document records the design constraints the
-implementation must meet.
+implementation must meet. Decision 2026-12-09 (ARCHITECTURE ADR-028): Phase 5
+builds the provider interface and a scripted fake only. No real provider is
+added until the evaluation below is done and a provider is chosen.
 
 ## Role of the LLM
 

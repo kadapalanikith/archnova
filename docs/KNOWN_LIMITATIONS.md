@@ -174,6 +174,25 @@ Current as of Phase 4 (2026-12-08).
 - **Hypothesis is pinned below 6.156** because later releases ship a compiled
   extension that this machine's Application Control blocks (ADR-026).
 
+## Floor-plan generation (Phase 5, in progress)
+
+- **Only requirements normalisation exists so far (M1).** No layouts are
+  generated yet, and the app does not show the programme.
+- **No AI provider.** By decision (ADR-028) there is only a provider
+  interface (still to come) and a scripted fake. The brief's free-text notes
+  are kept but not interpreted (`notes.not_interpreted`).
+- Preferences address room *types*, not individual rooms ("bedrooms ≥ 11 m²",
+  not "bedroom 2 ≥ 11 m²").
+- Area capacity is a net estimate: footprint × floors at or above ground. It
+  includes no walls or circulation, and basements are not counted.
+  `area.tight` uses ArchNova planning defaults, so it is only a warning.
+- ArchNova planning sizes and the parking bay (2.7 × 5.4 m) are starting
+  values, not regulations.
+- **Vastu**: only the user's own direction preferences; no traditional rules
+  ship (ADR-028). This is not a safety or regulatory standard.
+- The normalised programme and preferences are not stored yet (planned with
+  generation jobs, M5).
+
 ## Design schema
 
 - Walls are straight segments; curved walls are not represented.

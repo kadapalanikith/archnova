@@ -318,6 +318,65 @@ at the element budget 3.5–7 s (0.55 s on the large benchmark house); a site
 analysis at the schema's limits (512-corner plot, 50 restriction zones of 512
 corners) ~2 s. There is no rate limiting or deployment-level CPU control yet.
 
+## Generation — `/generation` (Phase 5, in progress)
+
+Authenticated, stateless; nothing is saved.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/generation/normalize` | `{requirements, preferences?, floors, site?, constraints?}` | 200 `Programme` |
+
+- `requirements`: the brief (`BuildingRequirements`, as in
+  `PUT /projects/{id}/requirements`).
+- `floors`: `[{level, name, heightMm}]`, with the same rules as the project
+  floors (a ground floor, consecutive levels).
+- `site` and `constraints` are optional. With them, the floor-area capacity
+  comes from the geometry engine's buildable area.
+- `preferences`: each item needs a `priority`: `mandatory`, `strong` or
+  `optional` (there is no default):
+  - `sizes[]`: `{roomType, minWidthMm?, minAreaM2?, targetAreaM2?, maxAreaM2?}`
+  - `adjacency[]`: `{roomType, otherType, relation: adjacent|connected|near|apart}`
+  - `floors[]`: `{roomType, levels[]}`
+  - `daylight[]`: `{roomTypes[], need: exterior_window|cross_ventilation}`
+  - `accessibility`: `{stepFreeEntrance, bedroomOnEntranceFloor, minDoorWidthMm?}`
+  - `privacy` (a priority)
+  - `vastu`: `{enabled, placements[]: {roomType, zones[]}, entrance?: {zones[]}}`;
+    zones are `N, NE, E, SE, S, SW, W, NW, C`
+  - `construction`: `{maxBuiltUpAreaM2?}` or `{budgetAmount, costPerM2, currency?}`
+
+  At most 50 items per list. Only one size entry and one floor entry per room
+  type, and one adjacency entry per pair and relation; duplicates give 422.
+
+The `Programme` response contains:
+- `rooms[]`, each with:
+  - a stable `id` (e.g. `bedroom-2`)
+  - `type`, `name`, `priority` and `source`
+  - `attachedTo` (for an attached bathroom)
+  - `kitchenStyle` and `includesDining`
+  - `sizes[]` (`{kind, value, priority, source}`)
+  - `placements[]` (`{levels, priority, source}`)
+- `staircase`, `relations[]`, `daylight[]`, `accessibility`, `privacy`, `vastu`
+  and `construction[]`.
+- `area`: mandatory minimum, estimated minimum, target, footprint and capacity
+  in m², all net of walls and circulation.
+- `notes`, `issues[]` (`{code, severity, message, refs}`) and `feasible`.
+
+`source` is one of `brief`, `preference`, `practical` or `archnova_default`.
+ArchNova planning defaults are always `optional`.
+
+Conflicts between mandatory items are `error` issues and make `feasible`
+false. They are still a 200 response: the server reports conflicts and never
+resolves them. Issue codes:
+- `staircase.missing`, `floor.conflict`, `preference.unknown_level`,
+  `preference.unknown_room`, `preference.needs_two_rooms`
+- `adjacency.contradictory`, `size.inconsistent`, `size.below_practical`
+- `accessibility.no_bedroom`, `accessibility.bedroom_floor`
+- `area.insufficient`, `area.tight`, `area.exceeds_construction_limit`
+- `site.no_buildable_area`, `floors.exceed_limit`,
+  `floors.basement_not_counted`, `parking.no_road`
+- `vastu.disabled`, `vastu.user_preferences_only`, `vastu.check_north`
+- `notes.not_interpreted`
+
 ## Contact — `/contact`
 
 | Method | Path | Body | Response |

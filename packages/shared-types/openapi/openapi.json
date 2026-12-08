@@ -1,6 +1,42 @@
 {
   "components": {
     "schemas": {
+      "AccessibilityPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "bedroomOnEntranceFloor": {
+            "default": false,
+            "title": "Bedroomonentrancefloor",
+            "type": "boolean"
+          },
+          "minDoorWidthMm": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 600.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mindoorwidthmm"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "stepFreeEntrance": {
+            "default": false,
+            "title": "Stepfreeentrance",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "priority"
+        ],
+        "title": "AccessibilityPreference",
+        "type": "object"
+      },
       "AddOpening": {
         "additionalProperties": false,
         "properties": {
@@ -131,6 +167,32 @@
         "title": "Adjacency",
         "type": "object"
       },
+      "AdjacencyPreference": {
+        "additionalProperties": false,
+        "description": "Every room of ``room_type`` relates to a room of ``other_type``.\n\nFor ``apart`` it is every pair. The same type on both sides means rooms of\nthat type relative to each other (e.g. bedrooms apart).",
+        "properties": {
+          "otherType": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/Relation"
+          },
+          "roomType": {
+            "$ref": "#/components/schemas/RoomType"
+          }
+        },
+        "required": [
+          "roomType",
+          "otherType",
+          "relation",
+          "priority"
+        ],
+        "title": "AdjacencyPreference",
+        "type": "object"
+      },
       "AnalysisOptions": {
         "additionalProperties": false,
         "properties": {
@@ -209,6 +271,56 @@
           "changes"
         ],
         "title": "ApplyChanges",
+        "type": "object"
+      },
+      "AreaSummary": {
+        "additionalProperties": false,
+        "description": "Net room areas (walls and circulation not included).",
+        "properties": {
+          "buildableFootprintM2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buildablefootprintm2"
+          },
+          "estimatedMinAreaM2": {
+            "description": "Every room at its smallest stated or default size, plus stairs.",
+            "title": "Estimatedminaream2",
+            "type": "number"
+          },
+          "floorAreaCapacityM2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Footprint x floors at or above ground, within any floor-area limit.",
+            "title": "Floorareacapacitym2"
+          },
+          "mandatoryMinAreaM2": {
+            "description": "Sum of mandatory minimum areas only.",
+            "title": "Mandatoryminaream2",
+            "type": "number"
+          },
+          "targetAreaM2": {
+            "title": "Targetaream2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mandatoryMinAreaM2",
+          "estimatedMinAreaM2",
+          "targetAreaM2"
+        ],
+        "title": "AreaSummary",
         "type": "object"
       },
       "AuthResponse": {
@@ -646,6 +758,93 @@
         "title": "ConstraintSource",
         "type": "string"
       },
+      "ConstructionCap": {
+        "additionalProperties": false,
+        "properties": {
+          "derivation": {
+            "title": "Derivation",
+            "type": "string"
+          },
+          "maxBuiltUpAreaM2": {
+            "title": "Maxbuiltupaream2",
+            "type": "number"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "maxBuiltUpAreaM2",
+          "priority",
+          "derivation"
+        ],
+        "title": "ConstructionCap",
+        "type": "object"
+      },
+      "ConstructionLimit": {
+        "additionalProperties": false,
+        "description": "A cap on total built-up area, given directly or as budget / cost rate.",
+        "properties": {
+          "budgetAmount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetamount"
+          },
+          "costPerM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costperm2"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 3,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "maxBuiltUpAreaM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxbuiltupaream2"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "priority"
+        ],
+        "title": "ConstructionLimit",
+        "type": "object"
+      },
       "ContactAccepted": {
         "additionalProperties": false,
         "properties": {
@@ -765,6 +964,41 @@
           "name"
         ],
         "title": "CustomRoom",
+        "type": "object"
+      },
+      "DaylightNeed": {
+        "enum": [
+          "exterior_window",
+          "cross_ventilation"
+        ],
+        "title": "DaylightNeed",
+        "type": "string"
+      },
+      "DaylightPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "need": {
+            "$ref": "#/components/schemas/DaylightNeed"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "roomTypes": {
+            "items": {
+              "$ref": "#/components/schemas/RoomType"
+            },
+            "maxItems": 21,
+            "minItems": 1,
+            "title": "Roomtypes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roomTypes",
+          "need",
+          "priority"
+        ],
+        "title": "DaylightPreference",
         "type": "object"
       },
       "DesignAnalysis": {
@@ -891,6 +1125,79 @@
         "title": "DesignConstraints",
         "type": "object"
       },
+      "DesignPreferences": {
+        "additionalProperties": false,
+        "properties": {
+          "accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityPreference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adjacency": {
+            "items": {
+              "$ref": "#/components/schemas/AdjacencyPreference"
+            },
+            "maxItems": 50,
+            "title": "Adjacency",
+            "type": "array"
+          },
+          "construction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConstructionLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "daylight": {
+            "items": {
+              "$ref": "#/components/schemas/DaylightPreference"
+            },
+            "maxItems": 50,
+            "title": "Daylight",
+            "type": "array"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPreference"
+            },
+            "maxItems": 50,
+            "title": "Floors",
+            "type": "array"
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep bedrooms and their bathrooms away from the entrance and living areas."
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/SizePreference"
+            },
+            "maxItems": 50,
+            "title": "Sizes",
+            "type": "array"
+          },
+          "vastu": {
+            "$ref": "#/components/schemas/VastuPreferences"
+          }
+        },
+        "title": "DesignPreferences",
+        "type": "object"
+      },
       "Dimensions": {
         "additionalProperties": false,
         "properties": {
@@ -930,6 +1237,50 @@
         ],
         "title": "DiningArrangement",
         "type": "string"
+      },
+      "Direction": {
+        "description": "A zone of the plot relative to true north (Vastu's eight zones + centre).",
+        "enum": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "C"
+        ],
+        "title": "Direction",
+        "type": "string"
+      },
+      "DirectionPreference": {
+        "additionalProperties": false,
+        "description": "Rooms of this type in one of ``zones``: a preference the user states.",
+        "properties": {
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "roomType": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Direction"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Zones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roomType",
+          "zones",
+          "priority"
+        ],
+        "title": "DirectionPreference",
+        "type": "object"
       },
       "DoorOperation": {
         "enum": [
@@ -1107,6 +1458,29 @@
         "title": "ElementRef",
         "type": "object"
       },
+      "EntrancePreference": {
+        "additionalProperties": false,
+        "properties": {
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Direction"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Zones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "zones",
+          "priority"
+        ],
+        "title": "EntrancePreference",
+        "type": "object"
+      },
       "FloorGeometry": {
         "additionalProperties": false,
         "properties": {
@@ -1262,6 +1636,34 @@
           "id"
         ],
         "title": "FloorOut",
+        "type": "object"
+      },
+      "FloorPreference": {
+        "additionalProperties": false,
+        "description": "The levels on which rooms of one type may be placed.",
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Levels",
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "roomType": {
+            "$ref": "#/components/schemas/RoomType"
+          }
+        },
+        "required": [
+          "roomType",
+          "levels",
+          "priority"
+        ],
+        "title": "FloorPreference",
         "type": "object"
       },
       "FloorsIn": {
@@ -1451,6 +1853,31 @@
         "title": "KitchenStyle",
         "type": "string"
       },
+      "LevelPlacement": {
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "levels",
+          "priority",
+          "source"
+        ],
+        "title": "LevelPlacement",
+        "type": "object"
+      },
       "LoginRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1625,6 +2052,52 @@
           "dyMm"
         ],
         "title": "MoveRoom",
+        "type": "object"
+      },
+      "NormalizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "constraints": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignConstraints"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorIn"
+            },
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Floors",
+            "type": "array"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/DesignPreferences"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/BuildingRequirements"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Site"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requirements",
+          "floors"
+        ],
+        "title": "NormalizeRequest",
         "type": "object"
       },
       "Opening": {
@@ -2487,6 +2960,231 @@
         "title": "PreferredUnits",
         "type": "string"
       },
+      "Priority": {
+        "description": "How firmly an item must be met.\n\nmandatory: a candidate that misses it is not offered.\nstrong / optional: scored; strong weighs more than optional.",
+        "enum": [
+          "mandatory",
+          "strong",
+          "optional"
+        ],
+        "title": "Priority",
+        "type": "string"
+      },
+      "Programme": {
+        "additionalProperties": false,
+        "properties": {
+          "accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityPreference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "area": {
+            "$ref": "#/components/schemas/AreaSummary"
+          },
+          "construction": {
+            "items": {
+              "$ref": "#/components/schemas/ConstructionCap"
+            },
+            "title": "Construction",
+            "type": "array"
+          },
+          "daylight": {
+            "items": {
+              "$ref": "#/components/schemas/DaylightPreference"
+            },
+            "title": "Daylight",
+            "type": "array"
+          },
+          "feasible": {
+            "description": "No error issues: generation may start.",
+            "title": "Feasible",
+            "type": "boolean"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorIn"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
+          "generatorVersion": {
+            "title": "Generatorversion",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "notes": {
+            "description": "Free text from the brief, not interpreted yet.",
+            "title": "Notes",
+            "type": "string"
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationTarget"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeRoom"
+            },
+            "title": "Rooms",
+            "type": "array"
+          },
+          "staircase": {
+            "$ref": "#/components/schemas/StaircaseNeed"
+          },
+          "vastu": {
+            "$ref": "#/components/schemas/VastuPreferences"
+          }
+        },
+        "required": [
+          "generatorVersion",
+          "floors",
+          "rooms",
+          "staircase",
+          "relations",
+          "daylight",
+          "accessibility",
+          "privacy",
+          "vastu",
+          "construction",
+          "area",
+          "notes",
+          "issues",
+          "feasible"
+        ],
+        "title": "Programme",
+        "type": "object"
+      },
+      "ProgrammeIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity",
+            "description": "error: mandatory items conflict; generation stops."
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "ProgrammeIssue",
+        "type": "object"
+      },
+      "ProgrammeRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "attachedTo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bedroom id an attached bathroom opens from.",
+            "title": "Attachedto"
+          },
+          "id": {
+            "description": "Stable within the programme, e.g. 'bedroom-2'.",
+            "title": "Id",
+            "type": "string"
+          },
+          "includesDining": {
+            "default": false,
+            "title": "Includesdining",
+            "type": "boolean"
+          },
+          "kitchenStyle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KitchenStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/LevelPlacement"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority",
+            "description": "Rooms from the brief are mandatory."
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/SizeTarget"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "priority",
+          "source",
+          "sizes",
+          "placements"
+        ],
+        "title": "ProgrammeRoom",
+        "type": "object"
+      },
       "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2735,6 +3433,45 @@
           "displayName"
         ],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "Relation": {
+        "enum": [
+          "adjacent",
+          "connected",
+          "near",
+          "apart"
+        ],
+        "title": "Relation",
+        "type": "string"
+      },
+      "RelationTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "otherType": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/Relation"
+          },
+          "roomType": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "roomType",
+          "otherType",
+          "relation",
+          "priority",
+          "source"
+        ],
+        "title": "RelationTarget",
         "type": "object"
       },
       "RemoveOpening": {
@@ -3441,6 +4178,122 @@
         "title": "SiteOut",
         "type": "object"
       },
+      "SizeKind": {
+        "enum": [
+          "min_width_mm",
+          "min_area_m2",
+          "target_area_m2",
+          "max_area_m2"
+        ],
+        "title": "SizeKind",
+        "type": "string"
+      },
+      "SizePreference": {
+        "additionalProperties": false,
+        "description": "Sizes for every room of one type. At least one value is required.",
+        "properties": {
+          "maxAreaM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxaream2"
+          },
+          "minAreaM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minaream2"
+          },
+          "minWidthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 50000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minwidthmm"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "roomType": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "targetAreaM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetaream2"
+          }
+        },
+        "required": [
+          "roomType",
+          "priority"
+        ],
+        "title": "SizePreference",
+        "type": "object"
+      },
+      "SizeTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SizeKind"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "priority",
+          "source"
+        ],
+        "title": "SizeTarget",
+        "type": "object"
+      },
+      "Source": {
+        "enum": [
+          "brief",
+          "preference",
+          "practical",
+          "archnova_default"
+        ],
+        "title": "Source",
+        "type": "string"
+      },
       "StairGeometry": {
         "additionalProperties": false,
         "properties": {
@@ -3573,6 +4426,32 @@
         ],
         "title": "StaircaseKind",
         "type": "string"
+      },
+      "StaircaseNeed": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StaircaseKind"
+          },
+          "levels": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "required",
+          "levels"
+        ],
+        "title": "StaircaseNeed",
+        "type": "object"
       },
       "TokenPair": {
         "additionalProperties": false,
@@ -3788,6 +4667,37 @@
           "byCategory"
         ],
         "title": "ValidationSummary",
+        "type": "object"
+      },
+      "VastuPreferences": {
+        "additionalProperties": false,
+        "description": "Only the user's own direction preferences; ArchNova ships no Vastu rules.",
+        "properties": {
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "entrance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntrancePreference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/DirectionPreference"
+            },
+            "maxItems": 50,
+            "title": "Placements",
+            "type": "array"
+          }
+        },
+        "title": "VastuPreferences",
         "type": "object"
       },
       "VersionCreate": {
@@ -4600,6 +5510,53 @@
         "summary": "Send Message",
         "tags": [
           "contact"
+        ]
+      }
+    },
+    "/api/v1/generation/normalize": {
+      "post": {
+        "description": "Turn the brief and preferences into a room programme with conflicts listed.\n\n`feasible` is false when mandatory items conflict; the conflicts are\nreported, never resolved by the server.",
+        "operationId": "normalize_route_api_v1_generation_normalize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NormalizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Programme"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Normalize Route",
+        "tags": [
+          "generation"
         ]
       }
     },

@@ -1,7 +1,7 @@
 # ArchNova — Architecture
 
 Status: **Phases 0–4 built** (foundation, website, backend, app, geometry
-engine). Sections marked *planned* describe intended design that has not been
+engine); **Phase 5 in progress** (M1, requirements normalisation, built). Sections marked *planned* describe intended design that has not been
 built yet. See `DEVELOPMENT_PROGRESS.md` for status.
 
 ## 1. System overview
@@ -79,7 +79,7 @@ inputs for project-scoped endpoints; `app/api/routes/geometry.py` exposes it
 (API_DOCUMENTATION.md). The 2D editor, 3D renderer, generator and AI tools are
 meant to call the same functions or endpoints.
 
-## 4. Floor-plan generation pipeline *(planned, Phase 5)*
+## 4. Floor-plan generation pipeline *(Phase 5, in progress)*
 
 ```text
 requirements (form + optional free text)
@@ -92,6 +92,13 @@ requirements (form + optional free text)
 ```
 
 The LLM's role is interpretation and explanation, never placement.
+
+Built so far (M1): `app/engines/generation` turns the brief
+(`BuildingRequirements`), structured `DesignPreferences`, the floors and the
+optional site into a `Programme` (`POST /generation/normalize`, ADR-027). The
+remaining milestones are listed in `DEVELOPMENT_PROGRESS.md`: relationship
+rules and scoring, the single- and multi-floor generator, generation jobs and
+candidate acceptance, the Vastu layer, the LLM interface and the app flow.
 
 ## 5. Repository layout
 
@@ -357,3 +364,35 @@ shrinking to minimal failing examples; no maintained pure-Python alternative
 offers the same.
 Revisit when the policy allows the extension or the pin becomes too old for
 the Python version in use.
+
+### ADR-027 Requirements are normalised into a programme with explicit priorities
+Generation starts from a `Programme` (`engines/generation/programme.py`), not
+from the brief directly. Every room, size, level placement and relationship
+in it carries a **priority** (`mandatory`, `strong`, `optional`) and a
+**source** (`brief`, `preference`, `practical`, `archnova_default`).
+- Brief room counts are mandatory. A preference keeps the priority the user
+  gave; preferences have no default priority, and the normaliser never raises
+  one (a property test checks this).
+- `practical` items follow from use: parking sized per vehicle bay and kept at
+  ground level.
+- ArchNova planning defaults (`PLANNING_DEFAULTS`) are starting sizes for the
+  generator, always `optional` and replaced by any size the user states. They
+  are not regulations and are never checked as validation rules (ADR-023).
+- Conflicts are reported as programme issues: `error` when every side is
+  mandatory (then `feasible` is false and generation must not start),
+  otherwise `warning`. The normaliser never picks a winner. Duplicate
+  preferences for the same room type (or the same pair and relation) are
+  refused at validation, so there is nothing to choose between.
+- Preferences address room types, not individual rooms.
+- The engine is pure like the geometry engine and reuses it for the buildable
+  area; a test restricts its imports.
+
+### ADR-028 Phase 5 AI and Vastu scope (decided 2026-12-09)
+- **LLM:** a provider-independent interface and a scripted fake provider
+  only. No real provider adapter or SDK dependency until a provider is chosen
+  through the evaluation in `AI_ENGINE.md`. Until then free-text notes are kept
+  but reported as not interpreted.
+- **Vastu:** direction zones computed from true north and the real geometry,
+  plus a rule-pack registry that accepts only sourced, reviewed rules
+  (`VASTU_ENGINE.md`). Only direction preferences the user states are scored;
+  no traditional rules ship until a sourced, reviewed pack exists.

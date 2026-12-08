@@ -145,6 +145,29 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generation/normalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Normalize Route
+         * @description Turn the brief and preferences into a room programme with conflicts listed.
+         *
+         *     `feasible` is false when mandatory items conflict; the conflicts are
+         *     reported, never resolved by the server.
+         */
+        post: operations["normalize_route_api_v1_generation_normalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geometry/analyze": {
         parameters: {
             query?: never;
@@ -531,6 +554,22 @@ export type paths = {
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        /** AccessibilityPreference */
+        AccessibilityPreference: {
+            /**
+             * Bedroomonentrancefloor
+             * @default false
+             */
+            bedroomOnEntranceFloor: boolean;
+            /** Mindoorwidthmm */
+            minDoorWidthMm?: number | null;
+            priority: components["schemas"]["Priority"];
+            /**
+             * Stepfreeentrance
+             * @default false
+             */
+            stepFreeEntrance: boolean;
+        };
         /** AdditionalRoom */
         AdditionalRoom: {
             /**
@@ -588,6 +627,19 @@ export type components = {
             /** Sharedlengthmm */
             sharedLengthMm: number;
         };
+        /**
+         * AdjacencyPreference
+         * @description Every room of ``room_type`` relates to a room of ``other_type``.
+         *
+         *     For ``apart`` it is every pair. The same type on both sides means rooms of
+         *     that type relative to each other (e.g. bedrooms apart).
+         */
+        AdjacencyPreference: {
+            otherType: components["schemas"]["RoomType"];
+            priority: components["schemas"]["Priority"];
+            relation: components["schemas"]["Relation"];
+            roomType: components["schemas"]["RoomType"];
+        };
         /** AnalysisOptions */
         AnalysisOptions: {
             /**
@@ -625,6 +677,31 @@ export type components = {
              * @enum {string}
              */
             op: "applyChanges";
+        };
+        /**
+         * AreaSummary
+         * @description Net room areas (walls and circulation not included).
+         */
+        AreaSummary: {
+            /** Buildablefootprintm2 */
+            buildableFootprintM2?: number | null;
+            /**
+             * Estimatedminaream2
+             * @description Every room at its smallest stated or default size, plus stairs.
+             */
+            estimatedMinAreaM2: number;
+            /**
+             * Floorareacapacitym2
+             * @description Footprint x floors at or above ground, within any floor-area limit.
+             */
+            floorAreaCapacityM2?: number | null;
+            /**
+             * Mandatoryminaream2
+             * @description Sum of mandatory minimum areas only.
+             */
+            mandatoryMinAreaM2: number;
+            /** Targetaream2 */
+            targetAreaM2: number;
         };
         /** AuthResponse */
         AuthResponse: {
@@ -816,6 +893,29 @@ export type components = {
          * @enum {string}
          */
         ConstraintSource: "user" | "regulation";
+        /** ConstructionCap */
+        ConstructionCap: {
+            /** Derivation */
+            derivation: string;
+            /** Maxbuiltupaream2 */
+            maxBuiltUpAreaM2: number;
+            priority: components["schemas"]["Priority"];
+        };
+        /**
+         * ConstructionLimit
+         * @description A cap on total built-up area, given directly or as budget / cost rate.
+         */
+        ConstructionLimit: {
+            /** Budgetamount */
+            budgetAmount?: number | null;
+            /** Costperm2 */
+            costPerM2?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Maxbuiltupaream2 */
+            maxBuiltUpAreaM2?: number | null;
+            priority: components["schemas"]["Priority"];
+        };
         /** ContactAccepted */
         ContactAccepted: {
             /**
@@ -867,6 +967,18 @@ export type components = {
             /** Name */
             name: string;
         };
+        /**
+         * DaylightNeed
+         * @enum {string}
+         */
+        DaylightNeed: "exterior_window" | "cross_ventilation";
+        /** DaylightPreference */
+        DaylightPreference: {
+            need: components["schemas"]["DaylightNeed"];
+            priority: components["schemas"]["Priority"];
+            /** Roomtypes */
+            roomTypes: components["schemas"]["RoomType"][];
+        };
         /** DesignAnalysis */
         DesignAnalysis: {
             buildable: components["schemas"]["BuildableArea"];
@@ -906,6 +1018,22 @@ export type components = {
             /** @default user */
             source: components["schemas"]["ConstraintSource"];
         };
+        /** DesignPreferences */
+        DesignPreferences: {
+            accessibility?: components["schemas"]["AccessibilityPreference"] | null;
+            /** Adjacency */
+            adjacency?: components["schemas"]["AdjacencyPreference"][];
+            construction?: components["schemas"]["ConstructionLimit"] | null;
+            /** Daylight */
+            daylight?: components["schemas"]["DaylightPreference"][];
+            /** Floors */
+            floors?: components["schemas"]["FloorPreference"][];
+            /** @description Keep bedrooms and their bathrooms away from the entrance and living areas. */
+            privacy?: components["schemas"]["Priority"] | null;
+            /** Sizes */
+            sizes?: components["schemas"]["SizePreference"][];
+            vastu?: components["schemas"]["VastuPreferences"];
+        };
         /** Dimensions */
         Dimensions: {
             /** Aream2 */
@@ -925,6 +1053,22 @@ export type components = {
          * @enum {string}
          */
         DiningArrangement: "separate" | "with_living" | "with_kitchen" | "none";
+        /**
+         * Direction
+         * @description A zone of the plot relative to true north (Vastu's eight zones + centre).
+         * @enum {string}
+         */
+        Direction: "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW" | "C";
+        /**
+         * DirectionPreference
+         * @description Rooms of this type in one of ``zones``: a preference the user states.
+         */
+        DirectionPreference: {
+            priority: components["schemas"]["Priority"];
+            roomType: components["schemas"]["RoomType"];
+            /** Zones */
+            zones: components["schemas"]["Direction"][];
+        };
         /**
          * DoorOperation
          * @enum {string}
@@ -993,6 +1137,12 @@ export type components = {
             id: string;
             kind: components["schemas"]["ElementKind"];
         };
+        /** EntrancePreference */
+        EntrancePreference: {
+            priority: components["schemas"]["Priority"];
+            /** Zones */
+            zones: components["schemas"]["Direction"][];
+        };
         /** FloorGeometry */
         FloorGeometry: {
             /** Elevationmm */
@@ -1050,6 +1200,16 @@ export type components = {
             level: number;
             /** Name */
             name: string;
+        };
+        /**
+         * FloorPreference
+         * @description The levels on which rooms of one type may be placed.
+         */
+        FloorPreference: {
+            /** Levels */
+            levels: number[];
+            priority: components["schemas"]["Priority"];
+            roomType: components["schemas"]["RoomType"];
         };
         /**
          * FloorsIn
@@ -1126,6 +1286,13 @@ export type components = {
          * @enum {string}
          */
         KitchenStyle: "closed" | "semi_open" | "open";
+        /** LevelPlacement */
+        LevelPlacement: {
+            /** Levels */
+            levels: number[];
+            priority: components["schemas"]["Priority"];
+            source: components["schemas"]["Source"];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1206,6 +1373,15 @@ export type components = {
             op: "moveRoom";
             /** Roomid */
             roomId: string;
+        };
+        /** NormalizeRequest */
+        NormalizeRequest: {
+            constraints?: components["schemas"]["DesignConstraints"] | null;
+            /** Floors */
+            floors: components["schemas"]["FloorIn"][];
+            preferences?: components["schemas"]["DesignPreferences"];
+            requirements: components["schemas"]["BuildingRequirements"];
+            site?: components["schemas"]["Site"] | null;
         };
         /**
          * Opening
@@ -1516,6 +1692,87 @@ export type components = {
          * @enum {string}
          */
         PreferredUnits: "metric" | "imperial";
+        /**
+         * Priority
+         * @description How firmly an item must be met.
+         *
+         *     mandatory: a candidate that misses it is not offered.
+         *     strong / optional: scored; strong weighs more than optional.
+         * @enum {string}
+         */
+        Priority: "mandatory" | "strong" | "optional";
+        /** Programme */
+        Programme: {
+            accessibility: components["schemas"]["AccessibilityPreference"] | null;
+            area: components["schemas"]["AreaSummary"];
+            /** Construction */
+            construction: components["schemas"]["ConstructionCap"][];
+            /** Daylight */
+            daylight: components["schemas"]["DaylightPreference"][];
+            /**
+             * Feasible
+             * @description No error issues: generation may start.
+             */
+            feasible: boolean;
+            /** Floors */
+            floors: components["schemas"]["FloorIn"][];
+            /** Generatorversion */
+            generatorVersion: string;
+            /** Issues */
+            issues: components["schemas"]["ProgrammeIssue"][];
+            /**
+             * Notes
+             * @description Free text from the brief, not interpreted yet.
+             */
+            notes: string;
+            privacy: components["schemas"]["Priority"] | null;
+            /** Relations */
+            relations: components["schemas"]["RelationTarget"][];
+            /** Rooms */
+            rooms: components["schemas"]["ProgrammeRoom"][];
+            staircase: components["schemas"]["StaircaseNeed"];
+            vastu: components["schemas"]["VastuPreferences"];
+        };
+        /** ProgrammeIssue */
+        ProgrammeIssue: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Refs */
+            refs?: string[];
+            /** @description error: mandatory items conflict; generation stops. */
+            severity: components["schemas"]["Severity"];
+        };
+        /** ProgrammeRoom */
+        ProgrammeRoom: {
+            /**
+             * Attachedto
+             * @description Bedroom id an attached bathroom opens from.
+             */
+            attachedTo?: string | null;
+            /**
+             * Id
+             * @description Stable within the programme, e.g. 'bedroom-2'.
+             */
+            id: string;
+            /**
+             * Includesdining
+             * @default false
+             */
+            includesDining: boolean;
+            kitchenStyle?: components["schemas"]["KitchenStyle"] | null;
+            /** Name */
+            name: string;
+            /** Placements */
+            placements: components["schemas"]["LevelPlacement"][];
+            /** @description Rooms from the brief are mandatory. */
+            priority: components["schemas"]["Priority"];
+            /** Sizes */
+            sizes: components["schemas"]["SizeTarget"][];
+            source: components["schemas"]["Source"];
+            type: components["schemas"]["RoomType"];
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /** Description */
@@ -1606,6 +1863,19 @@ export type components = {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * Relation
+         * @enum {string}
+         */
+        Relation: "adjacent" | "connected" | "near" | "apart";
+        /** RelationTarget */
+        RelationTarget: {
+            otherType: components["schemas"]["RoomType"];
+            priority: components["schemas"]["Priority"];
+            relation: components["schemas"]["Relation"];
+            roomType: components["schemas"]["RoomType"];
+            source: components["schemas"]["Source"];
         };
         /** RemoveOpening */
         RemoveOpening: {
@@ -1882,10 +2152,52 @@ export type components = {
             updatedAt: string;
         };
         /**
+         * SizeKind
+         * @enum {string}
+         */
+        SizeKind: "min_width_mm" | "min_area_m2" | "target_area_m2" | "max_area_m2";
+        /**
+         * SizePreference
+         * @description Sizes for every room of one type. At least one value is required.
+         */
+        SizePreference: {
+            /** Maxaream2 */
+            maxAreaM2?: number | null;
+            /** Minaream2 */
+            minAreaM2?: number | null;
+            /** Minwidthmm */
+            minWidthMm?: number | null;
+            priority: components["schemas"]["Priority"];
+            roomType: components["schemas"]["RoomType"];
+            /** Targetaream2 */
+            targetAreaM2?: number | null;
+        };
+        /** SizeTarget */
+        SizeTarget: {
+            kind: components["schemas"]["SizeKind"];
+            priority: components["schemas"]["Priority"];
+            source: components["schemas"]["Source"];
+            /** Value */
+            value: number;
+        };
+        /**
+         * Source
+         * @enum {string}
+         */
+        Source: "brief" | "preference" | "practical" | "archnova_default";
+        /**
          * StaircaseKind
          * @enum {string}
          */
         StaircaseKind: "internal" | "external" | "none";
+        /** StaircaseNeed */
+        StaircaseNeed: {
+            kind: components["schemas"]["StaircaseKind"];
+            /** Levels */
+            levels: number[];
+            /** Required */
+            required: boolean;
+        };
         /** StairGeometry */
         StairGeometry: {
             /** Actualrisermm */
@@ -2015,6 +2327,20 @@ export type components = {
             infos: number;
             /** Warnings */
             warnings: number;
+        };
+        /**
+         * VastuPreferences
+         * @description Only the user's own direction preferences; ArchNova ships no Vastu rules.
+         */
+        VastuPreferences: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            entrance?: components["schemas"]["EntrancePreference"] | null;
+            /** Placements */
+            placements?: components["schemas"]["DirectionPreference"][];
         };
         /**
          * VersionCreate
@@ -2447,6 +2773,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    normalize_route_api_v1_generation_normalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NormalizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Programme"];
                 };
             };
             /** @description Validation Error */
