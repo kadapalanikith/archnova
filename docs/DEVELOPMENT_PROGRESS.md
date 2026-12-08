@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-05 (Phase 3)
+Last updated: 2026-12-08 (Phase 4)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -15,7 +15,7 @@ anything yet.
 | 1 Branding & marketing website | Deployable marketing site | **Tested** (not deployed) |
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
-| 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | Not started |
+| 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
 | 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | Not started |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
@@ -48,13 +48,98 @@ anything yet.
 | Design workspace foundation | App: plot view, floor switcher, save version, tool panels marked "not built" | — | — | **Yes** (e2e) |
 | Requirements collection (the brief) | App requirements form | Implemented (migration 0003) | App | **Yes** (API + e2e) |
 | Generated API types (`@archnova/shared-types`) | — | OpenAPI export | Used by the app | **Yes** (`api:check`) |
-| Geometry validation | — | Not started | — | — |
+| Geometry engine: plot, buildable area, rooms, walls, openings, stairs, floors, validation report (53 rules) | Not yet (Phase 6) | Implemented | `/geometry/*`, project site/version analysis | **Yes** (unit, property, API) |
+| Geometry operations (atomic, undoable, policy) | Not yet (Phase 6/8) | Implemented | `POST /geometry/operations` (stateless) | **Yes** (unit, property, API) |
 | Floor-plan generation | Not started | Not started | — | — |
 | 2D editor | Not started | Not started | — | — |
 | Vastu analysis | Not started | Not started | — | — |
 | AI assistant | Not started | Not started | — | — |
 | 3D visualisation | Not started | — | — | — |
 | Export / share | Not started | Not started | — | — |
+
+## Phase 4 report (2026-12-08)
+
+### Built
+- **Engine** `backend/app/engines/geometry` (ADR-021…026): deterministic,
+  pure, no LLM, schema 1.0.0 unchanged.
+  - Plot: rectangle, tapered and polygon builders (either winding,
+    reoriented with edge mapping), boundary checks, self-intersections,
+    collinear corners, angles, convexity, true-north bearings and compass
+    sides, (east, north) coordinates, unit conversions (exact factors).
+  - Buildable area: per-edge setbacks (multiple roads), restriction zones,
+    setbacks deeper than the plot or meeting across it, empty, disconnected
+    and narrow regions, coverage and floor-area caps.
+  - Rooms: centreline, clear and external outlines and dimensions, area,
+    containment (plot, buildable), overlaps, adjacency and connections,
+    user/regulation minimum sizes, unwalled sides, rooms without access.
+  - Walls: footprints, sides, exterior/shared, junctions (corner, tee,
+    continuation), crossings, duplicates, body collisions, free ends, kind
+    mismatches, walls off room boundaries or in setbacks.
+  - Openings: positions, what they connect, beyond/taller than the wall,
+    overlaps, cuts into joining walls, short piers, doors to nowhere, main
+    entrance.
+  - Floors: elevations, gross/enclosed area, stairs (risers, fit, skipped or
+    missing levels, arrival), reachability by stairs, overhangs and
+    unsupported load-bearing walls (observations only), circulation from the
+    entrance, height/floors/coverage/FAR limits, brief room counts.
+  - Validation: one `Issue` shape with stable rule and issue ids, severity,
+    category (geometry, user requirement, design, regulation, structural),
+    elements, measurements, suggestion, location; a disclaimer on every
+    report.
+  - Operations: add/remove/move/resize room, add/remove wall, add/move/remove
+    opening, modify dimensions, replay changes; atomic, validated, exact
+    inverse, original returned on any failure, `reject_new_errors` policy.
+  - Input budget: 2,000 elements / 5,000 corners per design; 20 operations
+    per request; 2,000 changes per `applyChanges` and per batch (ADR-025).
+- **API**: `GET /geometry/rules`, `POST /geometry/plot-shape`, `/site`,
+  `/analyze`, `/operations`; `GET /projects/{id}/site/analysis`;
+  `GET|POST /projects/{id}/versions/{versionId}/analysis` (with the brief).
+  OpenAPI and `@archnova/shared-types` regenerated.
+- **Tests**: 161 geometry + 36 API tests; authorization matrix extended.
+
+### Fixed during completion
+- Hypothesis ≥ 6.156 failed to import (Application Control blocks its compiled
+  module); pinned below 6.156 (pure Python) instead of dropping property tests.
+- Three rooms × openings/links scans made linear (measured before: 1,600 rooms
+  ~3 s with these loops prominent in the profile; after: growth from 100 to
+  400 rooms stays near-linear, enforced by `test_performance.py`).
+- No bound on design size: added the input budget and the 20-operation cap.
+- `applyChanges` accepted 10,000 changes and rescanned every id per added
+  element: 8.0 s of CPU for one 2.4 MB request at the budget. Now capped at
+  2,000 changes, with duplicates left to the final schema validation: the same
+  attack at 2,000 changes takes 0.06 s.
+- That cap then made any successful batch recording more than 2,000 changes
+  fail with HTTP 500 while building its inverse (found by review). Batches
+  are now refused with `too_many_changes` (status `invalid`, original
+  returned, HTTP 200) before the inverse is built.
+- A short pier between two openings was reported twice.
+- Earlier in the phase: self-intersection sweep, wall-collision query padding,
+  missing-wall crash in `modifyDimensions`, malformed replay data giving 500.
+
+### Verified (2026-12-08)
+| Check | Result |
+|---|---|
+| Backend pytest (Postgres up) | **341 passed**, 0 failed, 54.9 s (1 NumPy warning from a sub-micrometre Hypothesis input, see KNOWN_LIMITATIONS) |
+| Geometry suite | 161 passed (18–32 s; the random operation-batch property test varies) |
+| Ruff check + format | clean (86 files) |
+| Pyright strict | 0 errors |
+| `schema:check` | up to date; 5/5 Node schema tests |
+| `api:check` | up to date; app `tsc` clean against the new types |
+| Extra fuzzing (not in the suite) | 3,000 random operation batches and 2,000 random floors: no crash, every failure returned the original, every success undid exactly |
+
+### Benchmark (`python -m tests.geometry.benchmark`, median of 5, development machine)
+| Case | Rooms | Walls | Analyse | One operation |
+|---|---|---|---|---|
+| small: 2 floors × 6 rooms | 12 | 18 | 23 ms | 49 ms |
+| medium: 3 floors × 12 rooms | 36 | 45 | 52 ms | 109 ms |
+| large: 4 floors × 36 rooms | 144 | 156 | 177 ms | 638 ms |
+| budget: 1 floor × 650 rooms (~1,980 elements) | 650 | 653 | 1,372 ms | 2,875 ms |
+| adversarial: 9 rooms × 512 corners | 9 | 4 | 2,253 ms | 4,462 ms |
+
+Timings vary up to ~2× between runs on this machine (other projects' Docker
+containers were running); an earlier run measured the small case at 57 ms and
+the budget case at 0.7 s. Worst 20-operation batch (wall-syncing resizes): 3.5–7 s
+on a design at the element budget, 0.55 s on the large house.
 
 ## Phase 3 report (2026-12-05)
 

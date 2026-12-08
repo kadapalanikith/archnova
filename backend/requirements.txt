@@ -1,4 +1,4 @@
-# Runtime dependencies. Shapely/NumPy arrive with the geometry engine (Phase 4).
+# Runtime dependencies.
 fastapi>=0.115,<1
 uvicorn[standard]>=0.32,<1
 pydantic>=2.9,<3
@@ -9,3 +9,6 @@ alembic>=1.14,<2
 psycopg[binary]>=3.2,<4
 argon2-cffi>=23.1,<26
 pyjwt>=2.10,<3
+# Geometry engine (Phase 4). Pinned to a minor version: GEOS results can
+# differ between releases, and the engine promises deterministic output.
+shapely>=2.2,<2.3

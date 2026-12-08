@@ -2,3 +2,8 @@
 pytest>=8.3,<10
 httpx2  # required by starlette.testclient (Starlette >= 1.10)
 ruff>=0.8,<1
+types-shapely>=2.2,<2.3  # Pyright strict: Shapely ships no inline types
+# Property-based tests for the geometry engine. Capped below 6.156: from
+# 6.156.1 Hypothesis ships a compiled extension, which Windows Application
+# Control blocks on the development machine (see docs/TECH_STACK.md).
+hypothesis>=6.120,<6.156

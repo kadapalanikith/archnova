@@ -1,7 +1,9 @@
 # Design Schema (v1.0.0)
 
-Status: **Implemented and tested** (structure and validation). Not yet used by
-any API or UI.
+Status: **Implemented and tested** (structure and validation). Used by the
+versions API (Phase 2), the app (Phase 3) and the geometry engine (Phase 4).
+**Unchanged at 1.0.0 by Phase 4**: the engine reads documents and computes
+everything else.
 
 | Artefact | Path | Edited by |
 |---|---|---|
@@ -75,12 +77,62 @@ Rejected at parse time:
 - duplicate IDs anywhere; unordered, gapped or ground-less floor stacks;
   stairs leading to a non-existent level; sloped roofs without pitch
 
-Deliberately **not** rejected here; the geometry engine (Phase 4) will report
-these as issues so users can repair them:
+Deliberately **not** rejected here; the geometry engine reports them as
+issues (rule id in brackets; full catalogue at `GET /api/v1/geometry/rules`)
+so users can open and repair the design:
 
-- room overlaps, rooms outside the buildable area, walls not matching rooms,
-  self-intersecting polygons, exceeding `constraints` (e.g. too many floors),
-  stairs not aligned between floors.
+- self-intersecting plot or room boundaries (`plot.self_intersecting`,
+  `room.self_intersecting`)
+- setbacks deeper than the plot, empty, split or narrow buildable areas
+  (`setback.*`, `buildable.*`)
+- rooms overlapping, outside the plot or in a setback (`room.overlap`,
+  `room.outside_plot`, `room.outside_buildable`), and rooms below user-given
+  minimum sizes (`room.min_dimension`)
+- walls crossing without a junction, duplicated or colliding, in a setback or
+  off every room boundary (`wall.*`)
+- openings past their wall or taller than it — also rejected by the schema;
+  the engine checks again for documents built without it — overlapping each
+  other, cutting into a joining wall or leaving very short piers
+  (`opening.*`)
+- stairs that skip a level, do not fit their footprint or rise into a room,
+  floors no stair reaches, overhangs and unsupported load-bearing walls
+  (`stair.*`, `floor.*`, `structure.*`)
+- exceeding `constraints` (`limit.*`) and the project's brief
+  (`programme.room_count`)
+
+## Derived geometry (not stored)
+
+The engine (`backend/app/engines/geometry`, ARCHITECTURE.md ADR-021…025)
+computes, and never writes back:
+
+- **Plot:** area, perimeter, bounds, convexity, interior angles, per-edge
+  length, outward true-north bearing and compass point, side relative to the
+  front (the widest road's edge, else edge 0), depth from each edge, and the
+  boundary in (east, north) coordinates using `northAngleDeg`.
+- **Buildable area:** every point at least each edge's setback from that edge
+  (distance to the edge segment), minus restriction zones supplied with the
+  request. Right-angled and acute corners stay sharp; reflex corners and
+  obtuse corners with unequal setbacks give arcs (64 segments per quarter
+  circle). Possibly several regions.
+- **Rooms:** three outlines and their dimensions — *centreline* (the stored
+  boundary), *clear* (moved inward by half the thickness of the wall on each
+  edge; carpet area) and *external* (moved outward by the same). Width is the
+  shorter side of the bounding rectangle on the axis of the room's longest
+  edge. Adjacency is the length of shared boundary and how it is crossed
+  (door, passage, open, wall).
+- **Walls:** footprint rectangle (flat ends at the centreline end points),
+  rooms on the left and right (probed 20 mm beyond each face), whether it
+  faces the outside, and junctions (corner, tee, continuation).
+- **Openings:** start/end offsets and points, head height, and the rooms on
+  each side (or `outside`).
+- **Floors and building:** elevations (plinth, then cumulative heights),
+  gross area (rooms' external outlines plus wall bodies), enclosed area
+  (excluding balconies, terraces, gardens, parking), ground coverage,
+  floor-area ratio and height (plinth + floors at or above ground + flat-roof
+  parapet; sloped-roof ridges are not modelled).
+
+Tolerance: points within 0.5 mm are the same point (the schema's own
+tolerance); reported lengths are rounded to 0.1 mm and areas to 1 mm².
 
 The JSON Schema checks shape only. Reference and orientation rules exist only
 in the backend, which is the authority.

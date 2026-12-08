@@ -3,7 +3,7 @@
 Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 **Provisional** (chosen pending a spike; see ARCHITECTURE.md ADRs).
 
-## Installed today (Phases 0–3)
+## Installed today (Phases 0–4)
 
 | Area | Choice | Version | Status |
 |---|---|---|---|
@@ -21,6 +21,9 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | Password hashing | argon2-cffi (Argon2id) | 25.1 | Adopted (Phase 2) |
 | Access tokens | PyJWT (HS256) | 2.15 | Adopted (Phase 2) |
 | Email validation | email-validator (via Pydantic `EmailStr`) | 2.4 | Adopted (Phase 2) |
+| Computational geometry | Shapely 2 (GEOS 3.14), pinned to 2.2.x; NumPy only as its dependency (ADR-021) | 2.2.0 | Adopted (Phase 4) |
+| Shapely types | types-shapely (dev) | 2.2 | Adopted (Phase 4) |
+| Property-based tests | Hypothesis (dev), pinned < 6.156 (ADR-026) | 6.155.7 | Adopted (Phase 4) |
 | Website framework | Next.js (App Router, Turbopack), React | 16.5 / 19.3 | Adopted (Phase 1) |
 | Website language | TypeScript (strict, `noUncheckedIndexedAccess`) | 5.9 | Adopted (Phase 1) |
 | Styling | Tailwind CSS (`@theme` tokens, PostCSS plugin) | 4.3 | Adopted (Phase 1) |
@@ -42,7 +45,6 @@ Status legend: **Adopted** (in use), **Planned** (chosen, not yet installed),
 | App state | TanStack Query, Zustand | Not adopted in Phase 3 | The app's data needs were met by a small `useResource` hook and React context; revisit when the editor needs shared client state. |
 | 2D editor | React Native Skia + Gesture Handler + Reanimated | Provisional (ADR-006) | SVG simpler but slower under gestures; Konva is web-only. |
 | 3D | three.js via React Three Fiber (+ expo-gl on native) | Provisional (ADR-007) | Most mature JS 3D stack with RN support. |
-| Geometry | Shapely 2 (GEOS), NumPy | Planned (Phase 4) | Robust polygon ops, offsets (setbacks), intersections. |
 | Layout optimisation | Google OR-Tools CP-SAT | Planned (Phase 5) | Exact constraint solving for room packing; SciPy kept for continuous tweaks only if needed. |
 | LLM | Provider-agnostic interface; provider chosen by evaluation | Planned (Phase 5/8) | See AI_ENGINE.md. |
 | Background jobs | Redis-backed queue (arq or RQ) | Planned (Phase 5) | Generation can exceed a request timeout. |
@@ -72,6 +74,10 @@ transactional email.
   stalls until the connect timeout (measured: 8 s vs 0.02 s).
 - Starlette ≥ 1.10 expects `httpx2` for its test client; `httpx` still works
   but emits a deprecation warning.
+- From 6.156.1 Hypothesis ships a compiled extension (`hypothesis._native`)
+  that the policy blocks ("DLL load failed … Application Control policy");
+  `requirements-dev.txt` caps it below 6.156, the last pure-Python release
+  (ADR-026). Shapely's compiled GEOS extension loads fine.
 - The same policy blocks the `.exe` launchers that pip creates in
   `.venv/Scripts` (`pip.exe`, `uvicorn.exe`, …). Always use the module form:
   `python -m pip`, `python -m uvicorn`, `python -m pytest`, `python -m ruff`.

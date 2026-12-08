@@ -4,7 +4,9 @@
 
 ```bash
 # Backend (from backend/, venv active). Needs Postgres: `pnpm infra:up`.
-python -m pytest            # unit, API, database and migration tests
+python -m pytest            # unit, API, database, migration and geometry tests
+python -m pytest tests/geometry   # geometry engine only (no database needed)
+python -m tests.geometry.benchmark  # geometry timings (median ms); not part of pytest
 python -m ruff check . && python -m ruff format --check .
 
 # From the repo root
@@ -81,7 +83,7 @@ Application commits become savepoint releases inside that transaction. Point
 the tests at another server with `ARCHNOVA_TEST_DATABASE_URL`. If Postgres is
 unreachable, the run stops with a message instead of failing test by test.
 
-## Backend and schema suites: 144 backend tests + 5 Node tests
+## Backend and schema suites: 341 backend tests + 5 Node tests
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -91,7 +93,17 @@ unreachable, the run stops with a message instead of failing test by test.
 | `test_requirements_api.py` | 12 | brief round trip, defaults filled in, replace, validation (counts, attached ≤ bathrooms/bedrooms, extra-room types, blank names, unknown fields), touches the project, copied on duplicate; search (name/description, case, literal `%` and `_`, with status, per user) and the three sort orders |
 | `test_projects_api.py` | 14 | CRUD, validation, pagination, status filter, soft delete, site via the design schema, floor-stack rules, duplication |
 | `test_versions_api.py` | 10 | save, canonical storage, validation on every save, 409 on a stale base, history, restore as a new version, cross-project ids, server-only sources, no edit/delete endpoints |
-| `test_authorization.py` | 4 | every project endpoint (now including requirements) as another user gives 404 and changes nothing; 401 when unauthenticated; listings are isolated |
+| `test_authorization.py` | 4 | every project endpoint (now including requirements and the geometry analyses) as another user gives 404 and changes nothing; 401 when unauthenticated; listings are isolated |
+| `test_geometry_api.py` | 37 | every `/geometry/*` and project analysis endpoint: response shapes, error codes (`invalid_plot`, `invalid_design`, `design_too_large`, `site_not_set`), byte-identical repeats, options, brief comparison, operations applied/undone/invalid/rejected over HTTP, batch limits (1 and 20 operations accepted, 21 refused; 2,000 `applyChanges` changes accepted, 2,001 refused; a batch recording 2,001 changes is 200 `invalid`/`too_many_changes`, not 500), stored versions untouched, 401 without a token |
+| `geometry/test_polygon.py` | 20 | areas, orientation, angles, segment contacts, self-intersections (sweep = brute force, property), per-edge offsets, rigid motions, true-north transforms and their inverse |
+| `geometry/test_units.py` | 20 | exact unit factors, length/area round trips (property), snapping, feet-and-inches formatting and parsing |
+| `geometry/test_site.py` | 23 | plot builders, edges/sides/bearings, corner plots, self-intersecting plots, exact setback areas, narrow/deep setbacks, disconnected regions (dumbbell, restriction), reflex corners, rotated and concave plots, restrictions, caps, large plots; properties: every setback respected, area monotonic, invariant under rigid motion |
+| `geometry/test_floorplan.py` | 26 | clear/centreline/external dimensions, adjacency, overlaps, rooms outside plot/buildable, self-intersecting rooms, minimum sizes, unwalled sides, access, junctions, crossing/duplicated/colliding walls, walls in setbacks, openings past/taller than walls, overlapping openings, junction cuts, short piers (once per pier) |
+| `geometry/test_building.py` | 18 | stairs (risers, fit, skipped levels, missing target refused by schema, arrival), floors without stairs, empty floors, elevations and basements, overhangs, unsupported load-bearing walls, coverage/FAR/height/floor limits (user vs regulation), circulation, the brief, furniture |
+| `geometry/test_operations.py` | 26 | input never mutated, exact undo, mixed replay with undo and redo, `applyChanges` limit and duplicate ids refused by the schema with rollback, 2,000 recorded changes applied and undone / 2,001 refused as `too_many_changes`, every failure returns the original, policy, determinism, each operation kind; property: random batches either apply and undo exactly or change nothing |
+| `geometry/test_analysis.py` | 11 | rule ids/categories/severities pinned, every reported rule registered, ids stable across unrelated edits, byte-identical across processes and hash seeds, ordering, rounding (no `-0.0`), millimetres, no LLM/network/DB imports, reference fixture; property: any schema-valid floor analysed without error |
+| `geometry/test_issues.py` | 10 | rule catalogue shape and basis/category consistency, issue id stability, severity overrides, measurement rounding, report counts, `geometryValid`, duplicate ids, order independence |
+| `geometry/test_performance.py` | 9 | time budgets for representative layouts (~5× measured), near-linear growth with room count, input budget refusals (elements, corners, an operation growing past it) |
 | `test_errors.py` | 6 | one error shape for 404/405/422/413, including chunked uploads |
 | `test_db_constraints.py` | 12 | trigger blocks each content-column UPDATE, user deletion still cascades, unique version numbers, lower-case emails, enum CHECKs, unique floor levels |
 | `test_migrations.py` | 1 | upgrade → downgrade → upgrade on an empty database; models and migration have no drift |
@@ -101,8 +113,9 @@ unreachable, the run stops with a message instead of failing test by test.
 
 ## Strategy by phase
 
-- **Geometry engine:** property-based tests (Hypothesis) on polygon operations,
-  plus golden fixtures for known layouts.
+- **Geometry engine:** property-based tests (Hypothesis, pinned below 6.156,
+  ADR-026) on polygons, setbacks, arbitrary floors and operation batches, plus
+  hand-built layouts (`tests/geometry/builders.py`) broken in specific ways.
 - **Generator:** every generated design must pass validation, and the tests
   record how often generation finds a feasible layout across a matrix of plot
   sizes and room programmes.

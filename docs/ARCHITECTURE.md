@@ -1,7 +1,8 @@
 # ArchNova — Architecture
 
-Status: **Phase 0 (foundation)**. Sections marked *planned* describe intended
-design that has not been built yet. See `DEVELOPMENT_PROGRESS.md` for status.
+Status: **Phases 0–4 built** (foundation, website, backend, app, geometry
+engine). Sections marked *planned* describe intended design that has not been
+built yet. See `DEVELOPMENT_PROGRESS.md` for status.
 
 ## 1. System overview
 
@@ -35,11 +36,13 @@ component (see `DESIGN_SCHEMA.md`).
    this document. No component keeps its own copy of the geometry.
 2. **Derived data is computed, never stored**: clear room dimensions, areas,
    floor elevations, buildable area, 3D meshes, Vastu zones.
-3. **Every change is an operation** *(planned, Phase 6/8)*. Editor gestures and
-   AI requests both produce typed operations (`moveRoom`, `resizeRoom`,
-   `addOpening`, …). The backend applies an operation to a copy of the document,
-   validates the result and either returns a preview or rejects it with
-   reasons. Undo/redo and version history are built on the operation log.
+3. **Every change is an operation** *(engine built in Phase 4; editor and
+   assistant use it from Phases 6/8)*. Editor gestures and AI requests both
+   produce typed operations (`moveRoom`, `resizeRoom`, `addOpening`, …). The
+   geometry engine applies a batch to a copy of the document, re-validates and
+   re-analyses the result, and returns it with an exact inverse, or returns the
+   original untouched with the reason (ADR-024). Undo/redo and version history
+   are built on these results.
 4. **The LLM never writes geometry directly.** It may only call the same
    operation tools a user's editor calls; dimensions come from the user, the
    deterministic engines or validated tool arguments (see `AI_ENGINE.md`).
@@ -50,12 +53,31 @@ component (see `DESIGN_SCHEMA.md`).
 |---|---|---|
 | Shape (types, ranges, unknown keys) | JSON Schema (frontend), Pydantic (backend) | reject |
 | Structural integrity (references, polygon orientation, floor stack) | Pydantic model validators | reject |
-| Geometric validity (overlaps, rooms within setbacks, walls vs rooms) *(Phase 4)* | `engines/geometry` (Shapely) | report issues; the document stays editable |
-| Architectural rules (min room sizes, stair dimensions, ventilation) *(Phase 4–5)* | `packages/architectural-rules` + engine | report with severity and source |
+| Geometric validity (overlaps, rooms within setbacks, walls vs rooms, openings, stairs, floor stack) | `engines/geometry` (ADR-021…023) | report issues with stable rule ids; the document stays editable |
+| User limits and minimums (setbacks, coverage, FAR, height, floors, room sizes the user enters or cites) | `engines/geometry` | report as `user_requirement` or `regulation`; only the entered value is checked |
+| Sourced architectural rules (min room sizes, stair dimensions, ventilation) *(not started)* | `packages/architectural-rules` + engine | report with severity and cited source |
 | Vastu guidance *(Phase 7)* | `engines/vastu` | advisory only; never blocks |
 
 Rejecting only the first two layers lets a user open and repair an imperfect
 design instead of losing it.
+
+### Geometry engine (Phase 4)
+
+```text
+DesignDocument (validated) ─► analyze_design ─► DesignAnalysis
+                                 │  site.py      plot edges, bearings, sides, buildable regions
+                                 │  floorplan.py walls (junctions, sides), openings, rooms
+                                 │  building.py  stairs, floor stack, circulation, limits, brief
+                                 └► issues.py    one Issue shape, RULES catalogue, sorted report
+apply_operations(document, ops) ─► working copy ─► schema re-validation ─► analyze_design
+                                 └► OperationResult (document, changes, inverse, analysis)
+```
+
+`app/engines/geometry` is pure: no I/O, database, clock, randomness, network or
+LLM (a test enforces the import list). `app/services/geometry.py` loads stored
+inputs for project-scoped endpoints; `app/api/routes/geometry.py` exposes it
+(API_DOCUMENTATION.md). The 2D editor, 3D renderer, generator and AI tools are
+meant to call the same functions or endpoints.
 
 ## 4. Floor-plan generation pipeline *(planned, Phase 5)*
 
@@ -86,7 +108,8 @@ backend/app/repositories data access (Phase 2)
 backend/app/integrations LLM providers, storage, email
 packages/design-schema  generated JSON Schema + TS types + fixtures
 packages/shared-types   API request/response types (Phase 2/3)
-packages/architectural-rules  sourced rule data (Phase 4)
+packages/architectural-rules  sourced rule data (not started: no rule is shipped
+                        without a cited source; ADR-023)
 infrastructure          docker-compose for local services
 scripts                 code generation and tooling
 docs                    this documentation
@@ -247,3 +270,90 @@ dropped (the save is refused instead). Versions stay immutable (ADR-004).
 (`scripts/generate_openapi.py`) and TypeScript types generated from it
 (openapi-typescript), with readable aliases in `src/index.ts`. `pnpm api:check`
 fails when either is stale, so the app and the API cannot drift silently.
+
+### ADR-021 Geometry: Shapely for regions, exact pure-Python maths for diagnostics
+Evaluated: Shapely 2 (GEOS), pyclipper (Clipper), scikit-geometry/CGAL,
+sympy.geometry and hand-written code. Shapely is the de-facto standard, its wheels
+load under the development machine's Application Control (verified),
+and does robust boolean operations, buffers and spatial indexes (STRtree);
+CGAL bindings are heavy and poorly packaged on Windows, Clipper is integer-only
+and sympy is far too slow. So **Shapely does regions** (buildable area as
+plot − per-edge setback strips − restrictions, overlaps, unions, containment),
+while **segment and polygon diagnostics are pure Python** (`polygon.py`):
+which edges cross and where, collinear overlaps, exact per-edge offsets with
+sharp corners, bearings. Those give precise messages and are what the
+property tests exercise. Shapely is pinned to a minor version (2.2.x) because
+GEOS results can differ between releases. NumPy arrives only as Shapely's
+dependency.
+
+### ADR-022 The engine is a deterministic, pure function of the document
+`analyze_design(document, options, brief)` has no hidden inputs. Every
+collection is processed in id order, reported coordinates and measures are
+rounded (0.1 mm, 1 mm², 1e-6) with `-0.0` normalised, regions are ordered by
+size then position and rings start at a canonical vertex. One tolerance
+(0.5 mm, the schema's) means "same point"; areal results thinner than twice
+that are treated as floating-point slivers. Equal inputs give byte-identical
+JSON across processes and hash seeds (tested). Derived geometry is never
+stored in the document (§2.2), and the canonical schema remains the only
+input format: the engine reads `DesignDocument` and adds no fields to it.
+
+### ADR-023 One validation shape; categories keep facts apart from requirements
+Every finding is an `Issue` of a registered rule (`RULES`, 53 rules) with a
+stable dotted id, a default severity, a **category** — `geometry` (a fact),
+`user_requirement` (breaks what the user entered), `design` (an architectural
+concern), `regulation` (a limit the user marked as regulatory; only the
+entered value is compared) or `structural` (continuity observations, never
+errors) — and a **basis**: geometric fact, user input or an adjustable
+ArchNova default. Issue ids are hashes of rule, elements and a disambiguating
+key, so they survive unrelated edits and clients can diff reports.
+`geometryValid` means only "no geometry errors". Every report carries a
+disclaimer that the results are not regulatory, architectural or structural
+approval. ArchNova ships **no** jurisdiction rules or minimum room sizes: room
+minimums arrive as request options with their source, and the
+`architectural-rules` package stays empty until rules can be cited.
+
+### ADR-024 Operations apply atomically to a working copy and return their inverse
+`apply_operations` dumps the input to a raw copy, applies each typed operation
+(recording element-level `add`/`remove`/`update` changes with positions),
+re-validates the whole result against the canonical schema, then analyses
+input and result to list introduced and resolved issues. Any failure — a
+missing element, a duplicate id, an opening past its wall, a schema-invalid
+result, malformed replay data — returns status `invalid` with the **original
+document** and no changes. Success returns the canonical result and a single
+`applyChanges` operation that restores the input exactly (tested by property:
+random batches either apply and undo exactly, or change nothing). Policy
+`allow` suits an editor; `reject_new_errors` refuses results with new errors,
+for AI tools. Derived geometry is recomputed in full each time (milliseconds
+at house sizes) rather than patched. The endpoints are stateless: saving
+remains the versions API's job, so an operation can never alter a stored
+version.
+
+### ADR-025 An input budget bounds the engine's cost per request
+The schema caps a polygon at 512 corners but not how many elements a floor
+holds, and a 5 MiB body fits about 10,000 rooms. The engine refuses designs
+over 2,000 elements or 5,000 polygon corners (`DesignTooLargeError`, HTTP 422
+`design_too_large`), several times the largest representative house, and the
+API accepts at most 20 operations per batch (each operation may rebuild a
+floor's geometry) and at most 2,000 changes (`MAX_ELEMENTS`) in one
+`applyChanges` replay, which no longer rescans every id per change (the final
+schema validation rejects duplicates). A batch recording more than 2,000
+changes in total is refused (`too_many_changes`) before its inverse is built,
+so the inverse is always one valid `applyChanges`. The check lives in the engine so the generator and AI
+tools inherit it; saving versions is not limited by it. These caps reduce
+worst-case work but are not a time limit: measured on the development machine
+(noisy, ±2×), an analysis at the element budget takes ~0.7–1.6 s, at the corner
+budget ~1.2–2.4 s (an operation analyses twice), and 20 wall-syncing
+operations on a design at the element budget 3.5–7 s. Concurrent requests are
+not yet protected by rate limiting or deployment-level resource controls.
+
+### ADR-026 Property-based tests with Hypothesis, pinned below its compiled release
+Hypothesis drives the polygon, setback, robustness and operation-batch
+property tests. From 6.156.1 it ships a compiled extension that Windows
+Application Control blocks on the development machine, so
+`requirements-dev.txt` pins `hypothesis>=6.120,<6.156` (6.155.7, a pure-Python
+wheel). Rewriting the properties as fixed parametrised cases would lose the search
+over generated inputs (random plots, floors and operation batches) and its
+shrinking to minimal failing examples; no maintained pure-Python alternative
+offers the same.
+Revisit when the policy allows the extension or the pin becomes too old for
+the Python version in use.

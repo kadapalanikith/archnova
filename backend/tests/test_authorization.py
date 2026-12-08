@@ -45,6 +45,9 @@ def _requests(ids: dict[str, str], design: dict[str, Any]) -> list[tuple[str, st
         ("POST", f"/projects/{p}/versions", {"baseVersionId": v, "document": design}),
         ("GET", f"/projects/{p}/versions/{v}", None),
         ("POST", f"/projects/{p}/versions/{v}/restore", {"baseVersionId": v}),
+        ("GET", f"/projects/{p}/site/analysis", None),
+        ("GET", f"/projects/{p}/versions/{v}/analysis", None),
+        ("POST", f"/projects/{p}/versions/{v}/analysis", {"options": {}}),
     ]
 
 

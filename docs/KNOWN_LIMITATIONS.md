@@ -1,13 +1,15 @@
 # Known Limitations
 
-Current as of Phase 3 (2026-12-05).
+Current as of Phase 4 (2026-12-08).
 
 ## Product
 
 - The app (Phase 3) manages projects, plots, floors, requirements and design
-  versions, but there is **no floor-plan generation, geometry validation, 2D
-  editor, Vastu analysis, AI assistant or 3D yet**. The workspace says so for
-  each tool. Saved versions contain the plot and floors only (ADR-019).
+  versions, but there is **no floor-plan generation, 2D editor, Vastu
+  analysis, AI assistant or 3D yet**. The workspace says so for each tool.
+  Saved versions contain the plot and floors only (ADR-019).
+- The geometry engine (Phase 4) is available through the API only; **the app
+  does not show its results yet** (Phase 6 editor).
 - The website and the app keep separate sessions (different origins and token
   handling, ADR-014/017): signing in on one does not sign you in on the other,
   and the website has no link into the app yet.
@@ -52,7 +54,9 @@ Current as of Phase 3 (2026-12-05).
 - **Plot checks are input checks**, not geometry: shapes must be simple
   polygons with area, and rectangle setbacks must leave room. The buildable
   area, setbacks on other shapes, coverage and floor-area limits are recorded
-  but not checked (Phase 4). Setbacks are never drawn.
+  but not checked in the app; the API computes them
+  (`GET /projects/{id}/site/analysis`) but the app does not call it yet.
+  Setbacks are never drawn.
 - **Local limits are whatever the user types.** ArchNova does not know any
   authority's rules.
 - **Custom plots are entered as coordinates**; there is no drawing tool or
@@ -109,11 +113,66 @@ Current as of Phase 3 (2026-12-05).
   does not check that its `site` matches the project's site.
 - Version history has no size cap and no pruning. Each version stores a
   complete document (no diffs).
-- Design validation is structural only. Overlaps, setbacks and other geometry
-  checks arrive with the geometry engine (Phase 4).
+- Saving a version validates structure only, by design: geometry problems are
+  reported by the analysis endpoints, not refused, so imperfect designs can be
+  saved and repaired.
 - The request body limit (5 MiB by default) applies to every endpoint, and the
   middleware buffers bodies up to that size. Large file uploads will need their
   own route.
+
+## Geometry engine (Phase 4)
+
+- **Not regulatory, architectural or structural approval.** ArchNova knows no
+  jurisdiction's rules and ships no minimum room sizes; it compares only the
+  setbacks, limits and minimums the user enters (category `regulation` when the
+  user says a value comes from a regulation, but the value is not verified).
+  `packages/architectural-rules` is empty.
+- **Structural checks are continuity observations only**: floor area with no
+  floor beneath (overhangs) and load-bearing walls with no wall beneath. No
+  loads, spans, beams, columns or foundations.
+- **Setback semantics are ArchNova's**: every buildable point is at least each
+  edge's setback from that edge *segment*, so reflex corners and obtuse corners
+  with unequal setbacks give rounded corners. Some authorities measure
+  differently (e.g. from a road line, or with projections allowed).
+  Balconies, gardens and parking in setbacks are flagged as warning/info, not
+  checked against local projection rules.
+- **Stair fit is exact only for straight stairs**; L-shaped, U-shaped and
+  spiral fits are approximations reported as warnings. Headroom, landings and
+  handrails are not checked.
+- **What a wall separates is sampled** at 25 %, 50 % and 75 % of its length,
+  20 mm beyond each face; a room touching only a short stretch between those
+  points is not seen as being on that side. An opening connects the rooms at
+  its midpoint.
+- **Junctions need ends within 0.5 mm**; a wall stopping 1 mm short of another
+  is a free end. Walls are straight; rooms cannot have holes (courtyards must
+  be drawn as separate rooms).
+- **Not checked**: door swing clearance, corridor widths, furniture clearances,
+  ventilation and daylight ratios, plumbing stacks aligned between floors,
+  roof geometry (sloped-roof ridges are not in the height).
+- **The brief comparison counts rooms only** (bedrooms, bathrooms, kitchens,
+  …), not custom rooms or requested areas.
+- **Options are per request.** Restriction zones and room minimums are not
+  stored with the project or design; `GET /projects/{id}/site/analysis`
+  takes no options.
+- **Input budget, not a time limit**: designs over 2,000 elements or 5,000
+  polygon corners are refused (`design_too_large`), an operations request
+  carries at most 20 operations, and one `applyChanges` at most 2,000 changes
+  (ADR-025). Work still runs in the request
+  thread: ~30–200 ms to analyse representative houses, but up to ~7 s for 20
+  wall-syncing operations on a design at the element budget (each operation
+  rebuilds the floor's geometry context; not optimised), and ~2 s for a site
+  analysis at the schema's limits (512-corner plot, 50 × 512-corner
+  restriction zones), which the design budget does not cover. **Concurrent
+  CPU-heavy requests are not protected** by rate limiting or deployment-level
+  resource controls, so one account can still load the server.
+- **Operations are stateless**: `/geometry/operations` returns the result and
+  its inverse; saving it is a separate versions call. There is no
+  server-side operation log yet (Phase 6).
+- Arbitrary sub-micrometre coordinates (e.g. 1e-247 mm) can make Shapely's
+  inscribed-circle routine emit NumPy overflow warnings; results stay finite
+  and are below the reported precision. Inputs are not snapped to a grid.
+- **Hypothesis is pinned below 6.156** because later releases ship a compiled
+  extension that this machine's Application Control blocks (ADR-026).
 
 ## Design schema
 

@@ -145,6 +145,105 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geometry/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze Design Route
+         * @description Derived geometry and validation report for a design document.
+         */
+        post: operations["analyze_design_route_api_v1_geometry_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geometry/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Operations Route
+         * @description Apply operations to a copy of the document (atomically). Always 200 for a
+         *     well-formed request: ``status`` says whether the change was applied,
+         *     rejected by the policy, or invalid (and the original document is returned).
+         */
+        post: operations["apply_operations_route_api_v1_geometry_operations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geometry/plot-shape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Plot Shape */
+        post: operations["build_plot_shape_api_v1_geometry_plot_shape_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geometry/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description Every check the engine can report, with its category and basis.
+         */
+        get: operations["list_rules_api_v1_geometry_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geometry/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze Site Route
+         * @description Plot geometry (edges, sides, bearings) and the buildable area.
+         */
+        post: operations["analyze_site_route_api_v1_geometry_site_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -331,6 +430,26 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/site/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project Site Analysis
+         * @description Plot geometry and buildable area of the project's saved site.
+         */
+        get: operations["project_site_analysis_api_v1_projects__project_id__site_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/versions": {
         parameters: {
             query?: never;
@@ -360,6 +479,31 @@ export type paths = {
         get: operations["get_version_api_v1_projects__project_id__versions__version_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/versions/{version_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project Version Analysis
+         * @description Analyse a saved design version. If the project has requirements, room
+         *     counts are compared with them (``programme.room_count``).
+         */
+        get: operations["project_version_analysis_api_v1_projects__project_id__versions__version_id__analysis_get"];
+        put?: never;
+        /**
+         * Project Version Analysis With Options
+         * @description As the GET, with analysis options (room minimums, restrictions, thresholds).
+         */
+        post: operations["project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -396,10 +540,204 @@ export type components = {
             count: number;
             type: components["schemas"]["RoomType"];
         };
+        /** AddOpening */
+        AddOpening: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "addOpening";
+            opening: components["schemas"]["Opening"];
+        };
+        /** AddRoom */
+        AddRoom: {
+            /**
+             * Createwalls
+             * @description Add walls along every stretch of the new room's boundary that has none.
+             * @default false
+             */
+            createWalls: boolean;
+            /** Floorid */
+            floorId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "addRoom";
+            room: components["schemas"]["Room"];
+        };
+        /** AddWall */
+        AddWall: {
+            /** Floorid */
+            floorId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "addWall";
+            wall: components["schemas"]["Wall"];
+        };
+        /** Adjacency */
+        Adjacency: {
+            /** Connections */
+            connections: components["schemas"]["ConnectionKind"][];
+            /** Openingids */
+            openingIds: string[];
+            /** Roomid */
+            roomId: string;
+            /** Sharedlengthmm */
+            sharedLengthMm: number;
+        };
+        /** AnalysisOptions */
+        AnalysisOptions: {
+            /**
+             * Minusablewidthmm
+             * @description ArchNova default: buildable regions narrower than this are flagged.
+             * @default 1000
+             */
+            minUsableWidthMm: number;
+            /**
+             * Minwallsegmentmm
+             * @description ArchNova default: shortest wall pier left beside an opening.
+             * @default 100
+             */
+            minWallSegmentMm: number;
+            /** Restrictions */
+            restrictions?: components["schemas"]["RestrictionZone"][];
+            /** Roomrules */
+            roomRules?: components["schemas"]["RoomDimensionRule"][];
+        };
+        /**
+         * Anchor
+         * @description Which point of a rectangle stays put when it is resized.
+         * @enum {string}
+         */
+        Anchor: "sw" | "s" | "se" | "w" | "center" | "e" | "nw" | "n" | "ne";
+        /**
+         * ApplyChanges
+         * @description Replays recorded element changes; used for undo and redo.
+         */
+        ApplyChanges: {
+            /** Changes */
+            changes: components["schemas"]["ElementChange"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "applyChanges";
+        };
         /** AuthResponse */
         AuthResponse: {
             tokens: components["schemas"]["TokenPair"];
             user: components["schemas"]["UserOut"];
+        };
+        /**
+         * Basis
+         * @description Where a rule's threshold comes from.
+         * @enum {string}
+         */
+        Basis: "geometric_fact" | "user_input" | "archnova_default";
+        /** Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post */
+        Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post: {
+            options: components["schemas"]["AnalysisOptions"];
+        };
+        /** Bounds */
+        Bounds: {
+            /** Depthmm */
+            depthMm: number;
+            /** Maxx */
+            maxX: number;
+            /** Maxy */
+            maxY: number;
+            /** Minx */
+            minX: number;
+            /** Miny */
+            minY: number;
+            /** Widthmm */
+            widthMm: number;
+        };
+        /** BuildableArea */
+        BuildableArea: {
+            /** Aream2 */
+            areaM2: number;
+            /** Areamm2 */
+            areaMm2: number;
+            /**
+             * Maxfootprintmm2
+             * @description The smaller of the buildable area and the coverage limit.
+             */
+            maxFootprintMm2: number;
+            /**
+             * Maxgroundcoveragemm2
+             * @description maxGroundCoverageRatio x plot area, when a limit is set.
+             */
+            maxGroundCoverageMm2: number | null;
+            /**
+             * Maxtotalfloorareamm2
+             * @description maxFloorAreaRatio x plot area, when a limit is set.
+             */
+            maxTotalFloorAreaMm2: number | null;
+            /** Method */
+            method: string;
+            /**
+             * Plotratio
+             * @description Buildable area / plot area.
+             */
+            plotRatio: number;
+            /** Regions */
+            regions: components["schemas"]["BuildableRegion"][];
+            /** Restrictedareamm2 */
+            restrictedAreaMm2: number;
+            status: components["schemas"]["BuildableStatus"];
+        };
+        /** BuildableRegion */
+        BuildableRegion: {
+            /** Aream2 */
+            areaM2: number;
+            /** Areamm2 */
+            areaMm2: number;
+            /** Boundary */
+            boundary: components["schemas"]["Point"][];
+            /** Holes */
+            holes: components["schemas"]["Point"][][];
+            /**
+             * Widthmm
+             * @description Diameter of the largest circle that fits.
+             */
+            widthMm: number;
+        };
+        /**
+         * BuildableStatus
+         * @enum {string}
+         */
+        BuildableStatus: "ok" | "empty" | "invalid_plot";
+        /** BuildingMetrics */
+        BuildingMetrics: {
+            /** Basements */
+            basements: number;
+            /** Definitions */
+            definitions: string;
+            /** Floorarearatio */
+            floorAreaRatio: number | null;
+            /** Floorsatoraboveground */
+            floorsAtOrAboveGround: number;
+            /**
+             * Groundcoveragemm2
+             * @description Area covered by the enclosed parts of any floor at or above ground.
+             */
+            groundCoverageMm2: number;
+            /** Groundcoverageratio */
+            groundCoverageRatio: number | null;
+            /**
+             * Heightmm
+             * @description Ground to top of the top floor plus parapet (flat roof) — eaves for sloped roofs, whose ridge is not modelled.
+             */
+            heightMm: number;
+            /**
+             * Totalfloorareamm2
+             * @description Sum of enclosed areas of the floors at or above ground.
+             */
+            totalFloorAreaMm2: number;
         };
         /**
          * BuildingRequirements
@@ -447,6 +785,11 @@ export type components = {
             /** @default internal */
             staircase: components["schemas"]["StaircaseKind"];
         };
+        /**
+         * ChangeAction
+         * @enum {string}
+         */
+        ChangeAction: "add" | "remove" | "update";
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Currentpassword */
@@ -454,6 +797,20 @@ export type components = {
             /** Newpassword */
             newPassword: string;
         };
+        /** CirculationSummary */
+        CirculationSummary: {
+            /** Checked */
+            checked: boolean;
+            /** Reachableroomids */
+            reachableRoomIds: string[];
+            /** Unreachableroomids */
+            unreachableRoomIds: string[];
+        };
+        /**
+         * ConnectionKind
+         * @enum {string}
+         */
+        ConnectionKind: "door" | "passage" | "open" | "wall";
         /**
          * ConstraintSource
          * @enum {string}
@@ -491,6 +848,13 @@ export type components = {
          * @enum {string}
          */
         ContactTopic: "general" | "early_access" | "professional" | "privacy" | "support";
+        /** CornerIn */
+        CornerIn: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** CustomRoom */
         CustomRoom: {
             /** Approxareasqm */
@@ -502,6 +866,26 @@ export type components = {
             count: number;
             /** Name */
             name: string;
+        };
+        /** DesignAnalysis */
+        DesignAnalysis: {
+            buildable: components["schemas"]["BuildableArea"];
+            circulation: components["schemas"]["CirculationSummary"];
+            /** Floors */
+            floors: components["schemas"]["FloorGeometry"][];
+            metrics: components["schemas"]["BuildingMetrics"];
+            plot: components["schemas"]["PlotGeometry"];
+            report: components["schemas"]["ValidationReport"];
+            /** Schemaversion */
+            schemaVersion: string;
+        };
+        /** DesignAnalysisIn */
+        DesignAnalysisIn: {
+            /** Document */
+            document: {
+                [key: string]: unknown;
+            };
+            options?: components["schemas"]["AnalysisOptions"];
         };
         /**
          * DesignConstraints
@@ -522,17 +906,127 @@ export type components = {
             /** @default user */
             source: components["schemas"]["ConstraintSource"];
         };
+        /** Dimensions */
+        Dimensions: {
+            /** Aream2 */
+            areaM2: number;
+            /** Areamm2 */
+            areaMm2: number;
+            /** Lengthmm */
+            lengthMm: number;
+            /**
+             * Widthmm
+             * @description Shorter side of the bounding rectangle on the room axis.
+             */
+            widthMm: number;
+        };
         /**
          * DiningArrangement
          * @enum {string}
          */
         DiningArrangement: "separate" | "with_living" | "with_kitchen" | "none";
+        /**
+         * DoorOperation
+         * @enum {string}
+         */
+        DoorOperation: "hinged_single" | "hinged_double" | "sliding" | "folding";
+        /** DoorSpec */
+        DoorSpec: {
+            /** @default start */
+            hingeEnd: components["schemas"]["WallEnd"];
+            /**
+             * Ismainentrance
+             * @default false
+             */
+            isMainEntrance: boolean;
+            /** @default hinged_single */
+            operation: components["schemas"]["DoorOperation"];
+            /** @default left */
+            swingSide: components["schemas"]["WallSide"];
+        };
         /** EdgeSetback */
         EdgeSetback: {
             /** Distancemm */
             distanceMm: number;
             /** Edgeindex */
             edgeIndex: number;
+        };
+        /** ElementChange */
+        ElementChange: {
+            action: components["schemas"]["ChangeAction"];
+            /** After */
+            after?: {
+                [key: string]: unknown;
+            } | null;
+            /** Before */
+            before?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Collection
+             * @enum {string}
+             */
+            collection: "rooms" | "walls" | "openings" | "staircases" | "furniture" | "floors";
+            /**
+             * Floorid
+             * @description Null for floors themselves.
+             */
+            floorId: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Index
+             * @description Position in the collection.
+             */
+            index: number;
+        };
+        /**
+         * ElementKind
+         * @enum {string}
+         */
+        ElementKind: "site" | "plot_edge" | "restriction" | "building" | "floor" | "room" | "wall" | "opening" | "staircase" | "furniture";
+        /** ElementRef */
+        ElementRef: {
+            /** Floorid */
+            floorId?: string | null;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["ElementKind"];
+        };
+        /** FloorGeometry */
+        FloorGeometry: {
+            /** Elevationmm */
+            elevationMm: number;
+            /**
+             * Enclosedareamm2
+             * @description As gross, excluding balconies, terraces, gardens and parking.
+             */
+            enclosedAreaMm2: number;
+            /** Footprint */
+            footprint: components["schemas"]["BuildableRegion"][];
+            /**
+             * Grossareamm2
+             * @description Union of rooms and wall bodies.
+             */
+            grossAreaMm2: number;
+            /** Heightmm */
+            heightMm: number;
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /** Openings */
+            openings: components["schemas"]["OpeningGeometry"][];
+            /** Rooms */
+            rooms: components["schemas"]["RoomGeometry"][];
+            /** Staircases */
+            staircases: components["schemas"]["StairGeometry"][];
+            /** Topelevationmm */
+            topElevationMm: number;
+            /** Walls */
+            walls: components["schemas"]["WallGeometry"][];
         };
         /** FloorIn */
         FloorIn: {
@@ -585,6 +1079,38 @@ export type components = {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Issue */
+        Issue: {
+            category: components["schemas"]["IssueCategory"];
+            /** Elements */
+            elements: components["schemas"]["ElementRef"][];
+            /**
+             * Id
+             * @description Stable for the same rule and elements; used to diff reports.
+             */
+            id: string;
+            /** @description Where to show a marker, if any. */
+            location?: components["schemas"]["Point"] | null;
+            /** Measurements */
+            measurements?: components["schemas"]["Measurement"][];
+            /** Message */
+            message: string;
+            /** Ruleid */
+            ruleId: string;
+            severity: components["schemas"]["Severity"];
+            /** Suggestion */
+            suggestion?: string | null;
+        };
+        /**
+         * IssueCategory
+         * @enum {string}
+         */
+        IssueCategory: "geometry" | "user_requirement" | "design" | "regulation" | "structural";
+        /**
+         * JunctionKind
+         * @enum {string}
+         */
+        JunctionKind: "corner" | "tee" | "continuation";
         /** KitchenRequirement */
         KitchenRequirement: {
             /**
@@ -615,6 +1141,196 @@ export type components = {
             /** Refreshtoken */
             refreshToken: string;
         };
+        /** Measurement */
+        Measurement: {
+            /** Name */
+            name: string;
+            /**
+             * Unit
+             * @description mm, mm2, m2, deg, ratio, count
+             */
+            unit: string;
+            /** Value */
+            value: number;
+        };
+        /** ModifyDimensions */
+        ModifyDimensions: {
+            /** Elementid */
+            elementId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "modifyDimensions";
+            /**
+             * Values
+             * @description camelCase dimension fields, e.g. {'thicknessMm': 230}. Allowed: rooms: ceilingHeightMm; walls: heightMm, thicknessMm; openings: heightMm, offsetMm, sillHeightMm, widthMm; staircases: riserHeightMm, treadDepthMm, widthMm; furniture: depthMm, heightMm, widthMm; floors: heightMm
+             */
+            values: {
+                [key: string]: number;
+            };
+        };
+        /** MoveOpening */
+        MoveOpening: {
+            /** Offsetmm */
+            offsetMm: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "moveOpening";
+            /** Openingid */
+            openingId: string;
+            /**
+             * Wallid
+             * @description Move to another wall.
+             */
+            wallId?: string | null;
+        };
+        /** MoveRoom */
+        MoveRoom: {
+            /** Dxmm */
+            dxMm: number;
+            /** Dymm */
+            dyMm: number;
+            /**
+             * Movewalls
+             * @description Also move walls (with their openings) that bound only this room.
+             * @default false
+             */
+            moveWalls: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "moveRoom";
+            /** Roomid */
+            roomId: string;
+        };
+        /**
+         * Opening
+         * @description A door, window or passage hosted by a wall.
+         *
+         *     ``offsetMm`` is measured along the wall from its start point to the
+         *     opening's near edge.
+         */
+        Opening: {
+            door?: components["schemas"]["DoorSpec"] | null;
+            /** Heightmm */
+            heightMm: number;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["OpeningKind"];
+            /** Offsetmm */
+            offsetMm: number;
+            /**
+             * Sillheightmm
+             * @default 0
+             */
+            sillHeightMm: number;
+            /** Wallid */
+            wallId: string;
+            /** Widthmm */
+            widthMm: number;
+            window?: components["schemas"]["WindowSpec"] | null;
+        };
+        /** OpeningGeometry */
+        OpeningGeometry: {
+            center: components["schemas"]["Point"];
+            /**
+             * Connects
+             * @description Room ids on either side; 'outside' for the exterior.
+             */
+            connects: string[];
+            end: components["schemas"]["Point"];
+            /** Endoffsetmm */
+            endOffsetMm: number;
+            /** Headheightmm */
+            headHeightMm: number;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["OpeningKind"];
+            /** Sillheightmm */
+            sillHeightMm: number;
+            start: components["schemas"]["Point"];
+            /** Startoffsetmm */
+            startOffsetMm: number;
+            /** Wallid */
+            wallId: string;
+            /** Widthmm */
+            widthMm: number;
+        };
+        /**
+         * OpeningKind
+         * @enum {string}
+         */
+        OpeningKind: "door" | "window" | "passage";
+        /** OperationError */
+        OperationError: {
+            /** Code */
+            code: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            }[];
+            /** Message */
+            message: string;
+            /** Operationindex */
+            operationIndex: number | null;
+        };
+        /**
+         * OperationPolicy
+         * @enum {string}
+         */
+        OperationPolicy: "allow" | "reject_new_errors";
+        /** OperationResult */
+        OperationResult: {
+            /** Affectedelementids */
+            affectedElementIds: string[];
+            /** @description Analysis of the resulting design (of the refused result when rejected). */
+            analysis: components["schemas"]["DesignAnalysis"] | null;
+            /** Applied */
+            applied: boolean;
+            /** Changes */
+            changes: components["schemas"]["ElementChange"][];
+            /**
+             * Document
+             * @description The resulting design if applied, otherwise the original, unchanged.
+             */
+            document: {
+                [key: string]: unknown;
+            };
+            error: components["schemas"]["OperationError"] | null;
+            /** Introducedissueids */
+            introducedIssueIds: string[];
+            /**
+             * Inverse
+             * @description Apply to the result to undo.
+             */
+            inverse: components["schemas"]["ApplyChanges"][];
+            /** Notes */
+            notes: string[];
+            /** Resolvedissueids */
+            resolvedIssueIds: string[];
+            status: components["schemas"]["OperationStatus"];
+        };
+        /** OperationsIn */
+        OperationsIn: {
+            /** Document */
+            document: {
+                [key: string]: unknown;
+            };
+            /** Operations */
+            operations: (components["schemas"]["AddRoom"] | components["schemas"]["RemoveRoom"] | components["schemas"]["MoveRoom"] | components["schemas"]["ResizeRoom"] | components["schemas"]["AddWall"] | components["schemas"]["RemoveWall"] | components["schemas"]["AddOpening"] | components["schemas"]["MoveOpening"] | components["schemas"]["RemoveOpening"] | components["schemas"]["ModifyDimensions"] | components["schemas"]["ApplyChanges"])[];
+            options?: components["schemas"]["AnalysisOptions"];
+            /** @default allow */
+            policy: components["schemas"]["OperationPolicy"];
+        };
+        /**
+         * OperationStatus
+         * @enum {string}
+         */
+        OperationStatus: "applied" | "rejected" | "invalid";
         /** Page[ProjectOut] */
         Page_ProjectOut_: {
             /** Items */
@@ -669,6 +1385,124 @@ export type components = {
              * Format: email
              */
             email: string;
+        };
+        /** PlotEdge */
+        PlotEdge: {
+            /**
+             * Depthmm
+             * @description Plot depth measured inward, perpendicular to the edge.
+             */
+            depthMm: number;
+            end: components["schemas"]["Point"];
+            /**
+             * Facing
+             * @description Nearest of N, NE, E, SE, S, SW, W, NW.
+             */
+            facing: string;
+            /** Index */
+            index: number;
+            /** Lengthmm */
+            lengthMm: number;
+            /**
+             * Outwardbearingdeg
+             * @description True-north bearing the edge faces.
+             */
+            outwardBearingDeg: number;
+            /** Roadfacing */
+            roadFacing: boolean;
+            /** Roadwidthmm */
+            roadWidthMm: number | null;
+            /** Setbackmm */
+            setbackMm: number;
+            side: components["schemas"]["PlotSide"];
+            start: components["schemas"]["Point"];
+        };
+        /** PlotGeometry */
+        PlotGeometry: {
+            /** Aream2 */
+            areaM2: number;
+            /** Areamm2 */
+            areaMm2: number;
+            /** Boundary */
+            boundary: components["schemas"]["Point"][];
+            bounds: components["schemas"]["Bounds"];
+            /** Convex */
+            convex: boolean;
+            /** Edges */
+            edges: components["schemas"]["PlotEdge"][];
+            /** Frontedgeindex */
+            frontEdgeIndex: number;
+            /** Northangledeg */
+            northAngleDeg: number;
+            /** Perimetermm */
+            perimeterMm: number;
+            /** Simple */
+            simple: boolean;
+            /**
+             * Truenorthboundary
+             * @description The boundary in (east, north) coordinates: x = east, y = true north.
+             */
+            trueNorthBoundary: components["schemas"]["Point"][];
+            /** Vertices */
+            vertices: components["schemas"]["PlotVertex"][];
+        };
+        /**
+         * PlotShapeIn
+         * @description Build a canonical plot boundary. Rectangle: widthMm, depthMm.
+         *     Tapered: widthMm (front), rearWidthMm, depthMm, rearOffsetMm.
+         *     Polygon: corners in either winding.
+         */
+        PlotShapeIn: {
+            /** Corners */
+            corners?: components["schemas"]["CornerIn"][] | null;
+            /** Depthmm */
+            depthMm?: number | null;
+            /**
+             * Rearoffsetmm
+             * @default 0
+             */
+            rearOffsetMm: number;
+            /** Rearwidthmm */
+            rearWidthMm?: number | null;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "rectangle" | "tapered" | "polygon";
+            /** Widthmm */
+            widthMm?: number | null;
+        };
+        /** PlotShapeOut */
+        PlotShapeOut: {
+            /**
+             * Boundary
+             * @description Counter-clockwise; use as site.boundary.
+             */
+            boundary: components["schemas"]["Point"][];
+            /** Edgelabels */
+            edgeLabels: string[];
+            /** Reoriented */
+            reoriented: boolean;
+            /**
+             * Sourceedges
+             * @description For each boundary edge, the edge number in the order given.
+             */
+            sourceEdges: number[];
+        };
+        /**
+         * PlotSide
+         * @enum {string}
+         */
+        PlotSide: "front" | "rear" | "left" | "right";
+        /** PlotVertex */
+        PlotVertex: {
+            /** Index */
+            index: number;
+            /** Interiorangledeg */
+            interiorAngleDeg: number;
+            point: components["schemas"]["Point"];
+            /** Reflex */
+            reflex: boolean;
         };
         /** Point */
         Point: {
@@ -773,6 +1607,42 @@ export type components = {
             /** Password */
             password: string;
         };
+        /** RemoveOpening */
+        RemoveOpening: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "removeOpening";
+            /** Openingid */
+            openingId: string;
+        };
+        /** RemoveRoom */
+        RemoveRoom: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "removeRoom";
+            /**
+             * Removewalls
+             * @description Also remove walls (and their openings) that bound only this room.
+             * @default false
+             */
+            removeWalls: boolean;
+            /** Roomid */
+            roomId: string;
+        };
+        /** RemoveWall */
+        RemoveWall: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "removeWall";
+            /** Wallid */
+            wallId: string;
+        };
         /** RequirementsIn */
         RequirementsIn: {
             requirements: components["schemas"]["BuildingRequirements"];
@@ -786,6 +1656,45 @@ export type components = {
              */
             updatedAt: string;
         };
+        /** ResizeRoom */
+        ResizeRoom: {
+            /** @default sw */
+            anchor: components["schemas"]["Anchor"];
+            /**
+             * Boundary
+             * @description New boundary. Or give widthMm/depthMm for a rectangle.
+             */
+            boundary?: components["schemas"]["Point"][] | null;
+            /** Depthmm */
+            depthMm?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "resizeRoom";
+            /** Roomid */
+            roomId: string;
+            /**
+             * Syncwalls
+             * @description Rebuild walls that bound only this room on the new boundary; their openings keep their position along the wall where they still fit.
+             * @default false
+             */
+            syncWalls: boolean;
+            /** Widthmm */
+            widthMm?: number | null;
+        };
+        /**
+         * RestrictionZone
+         * @description Part of the plot the user excludes from building (easement, well, tree…).
+         */
+        RestrictionZone: {
+            /** Boundary */
+            boundary: components["schemas"]["Point"][];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /**
          * RoadFrontage
          * @description A road running along one edge of the site boundary.
@@ -798,11 +1707,116 @@ export type components = {
             /** Widthmm */
             widthMm: number;
         };
+        /** Room */
+        Room: {
+            /** Boundary */
+            boundary: components["schemas"]["Point"][];
+            /** Ceilingheightmm */
+            ceilingHeightMm?: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["RoomType"];
+        };
+        /**
+         * RoomDimensionRule
+         * @description A minimum room size supplied with the request.
+         *
+         *     ArchNova ships no minimum sizes of its own: values come from the user or
+         *     from a regulation the user cites in ``reference``.
+         */
+        RoomDimensionRule: {
+            /** Minclearaream2 */
+            minClearAreaM2?: number | null;
+            /** Minclearlengthmm */
+            minClearLengthMm?: number | null;
+            /** Minclearwidthmm */
+            minClearWidthMm?: number | null;
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Roomtypes
+             * @description Empty means every room type.
+             */
+            roomTypes?: components["schemas"]["RoomType"][];
+            /** @default user */
+            source: components["schemas"]["RuleSource"];
+        };
+        /** RoomGeometry */
+        RoomGeometry: {
+            /** Adjacent */
+            adjacent: components["schemas"]["Adjacency"][];
+            /**
+             * Axisdeg
+             * @description Plan angle of the room's longest side.
+             */
+            axisDeg: number;
+            /** @description As drawn: room boundaries follow wall centrelines. */
+            centreline: components["schemas"]["Dimensions"];
+            /** @description Inside wall faces (carpet area). */
+            clear: components["schemas"]["Dimensions"];
+            /** Clearboundary */
+            clearBoundary: components["schemas"]["Point"][];
+            /** @description Outside wall faces. */
+            external: components["schemas"]["Dimensions"];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Openspace
+             * @description Garden, parking, balcony or terrace.
+             */
+            openSpace: boolean;
+            /** Perimetermm */
+            perimeterMm: number;
+            /** Rectangular */
+            rectangular: boolean;
+            /** Simple */
+            simple: boolean;
+            type: components["schemas"]["RoomType"];
+            /**
+             * Wallcoverageratio
+             * @description Share of the boundary that has walls.
+             */
+            wallCoverageRatio: number;
+            /** Withinbuildable */
+            withinBuildable: boolean;
+            /** Withinplot */
+            withinPlot: boolean;
+        };
         /**
          * RoomType
          * @enum {string}
          */
         RoomType: "living" | "dining" | "kitchen" | "master_bedroom" | "bedroom" | "guest_bedroom" | "children_bedroom" | "bathroom" | "toilet" | "pooja" | "study" | "utility" | "store" | "foyer" | "corridor" | "staircase" | "balcony" | "terrace" | "parking" | "garden" | "other";
+        /** Rule */
+        Rule: {
+            basis: components["schemas"]["Basis"];
+            category: components["schemas"]["IssueCategory"];
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            severity: components["schemas"]["Severity"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * RuleSource
+         * @enum {string}
+         */
+        RuleSource: "user" | "regulation";
+        /** RulesOut */
+        RulesOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /** Engineversion */
+            engineVersion: string;
+            /** Rules */
+            rules: components["schemas"]["Rule"][];
+        };
         /**
          * Setbacks
          * @description Required open distance from each boundary edge.
@@ -818,6 +1832,11 @@ export type components = {
             /** Peredge */
             perEdge?: components["schemas"]["EdgeSetback"][];
         };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "error" | "warning" | "info";
         /** Site */
         Site: {
             /** Boundary */
@@ -830,6 +1849,18 @@ export type components = {
             /** Roads */
             roads?: components["schemas"]["RoadFrontage"][];
             setbacks?: components["schemas"]["Setbacks"];
+        };
+        /** SiteAnalysis */
+        SiteAnalysis: {
+            buildable: components["schemas"]["BuildableArea"];
+            plot: components["schemas"]["PlotGeometry"];
+            report: components["schemas"]["ValidationReport"];
+        };
+        /** SiteAnalysisIn */
+        SiteAnalysisIn: {
+            constraints?: components["schemas"]["DesignConstraints"];
+            options?: components["schemas"]["AnalysisOptions"];
+            site: components["schemas"]["Site"];
         };
         /**
          * SiteIn
@@ -855,6 +1886,40 @@ export type components = {
          * @enum {string}
          */
         StaircaseKind: "internal" | "external" | "none";
+        /** StairGeometry */
+        StairGeometry: {
+            /** Actualrisermm */
+            actualRiserMm: number | null;
+            /** Arrivalroomids */
+            arrivalRoomIds: string[];
+            /**
+             * Fits
+             * @description Flights fit the footprint (null if not checkable).
+             */
+            fits: boolean | null;
+            /** Footprintareamm2 */
+            footprintAreaMm2: number;
+            /** Fromlevel */
+            fromLevel: number;
+            /** Id */
+            id: string;
+            /** Risemm */
+            riseMm: number | null;
+            /** Risers */
+            risers: number | null;
+            /** Tolevel */
+            toLevel: number;
+            /** Totalgoingmm */
+            totalGoingMm: number | null;
+            /** Treads */
+            treads: number | null;
+            type: components["schemas"]["StairType"];
+        };
+        /**
+         * StairType
+         * @enum {string}
+         */
+        StairType: "straight" | "l_shaped" | "u_shaped" | "spiral";
         /** TokenPair */
         TokenPair: {
             /** Accesstoken */
@@ -916,6 +1981,40 @@ export type components = {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValidationReport */
+        ValidationReport: {
+            /**
+             * Disclaimer
+             * @default Geometric validation only. ArchNova checks the geometry and the limits you entered. It does not know or check any jurisdiction's building regulations, and its results are not architectural or structural approval. Have the design reviewed by a licensed architect and a structural engineer.
+             */
+            disclaimer: string;
+            /**
+             * Engineversion
+             * @default 1.0.0
+             */
+            engineVersion: string;
+            /**
+             * Geometryvalid
+             * @description No geometry errors. Says nothing about regulations or structure.
+             */
+            geometryValid: boolean;
+            /** Issues */
+            issues: components["schemas"]["Issue"][];
+            summary: components["schemas"]["ValidationSummary"];
+        };
+        /** ValidationSummary */
+        ValidationSummary: {
+            /** Bycategory */
+            byCategory: {
+                [key: string]: number;
+            };
+            /** Errors */
+            errors: number;
+            /** Infos */
+            infos: number;
+            /** Warnings */
+            warnings: number;
         };
         /**
          * VersionCreate
@@ -1017,6 +2116,95 @@ export type components = {
             source: components["schemas"]["VersionSource"];
             /** Versionnumber */
             versionNumber: number;
+        };
+        /**
+         * Wall
+         * @description A straight wall segment along its centreline.
+         */
+        Wall: {
+            end: components["schemas"]["Point"];
+            /**
+             * Heightmm
+             * @description Overrides the floor height when set.
+             */
+            heightMm?: number | null;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["WallKind"];
+            /**
+             * Loadbearing
+             * @default false
+             */
+            loadBearing: boolean;
+            start: components["schemas"]["Point"];
+            /** Thicknessmm */
+            thicknessMm: number;
+        };
+        /**
+         * WallEnd
+         * @enum {string}
+         */
+        WallEnd: "start" | "end";
+        /** WallGeometry */
+        WallGeometry: {
+            /** Angledeg */
+            angleDeg: number;
+            /** Facesoutside */
+            facesOutside: boolean;
+            /** Footprint */
+            footprint: components["schemas"]["Point"][];
+            /** Heightmm */
+            heightMm: number;
+            /** Id */
+            id: string;
+            /** Junctions */
+            junctions: components["schemas"]["WallJunction"][];
+            kind: components["schemas"]["WallKind"];
+            /** Leftroomids */
+            leftRoomIds: string[];
+            /** Lengthmm */
+            lengthMm: number;
+            /** Openingids */
+            openingIds: string[];
+            /** Rightroomids */
+            rightRoomIds: string[];
+            /** Shared */
+            shared: boolean;
+            /** Thicknessmm */
+            thicknessMm: number;
+        };
+        /** WallJunction */
+        WallJunction: {
+            at: components["schemas"]["Point"];
+            /**
+             * Atend
+             * @description 'start' or 'end' of this wall, or null if mid-wall.
+             */
+            atEnd: string | null;
+            kind: components["schemas"]["JunctionKind"];
+            /** Wallid */
+            wallId: string;
+        };
+        /**
+         * WallKind
+         * @enum {string}
+         */
+        WallKind: "exterior" | "interior" | "parapet";
+        /**
+         * WallSide
+         * @description Side of a wall when walking from its start to its end.
+         * @enum {string}
+         */
+        WallSide: "left" | "right";
+        /**
+         * WindowOperation
+         * @enum {string}
+         */
+        WindowOperation: "casement" | "sliding" | "fixed" | "louvered";
+        /** WindowSpec */
+        WindowSpec: {
+            /** @default casement */
+            operation: components["schemas"]["WindowOperation"];
         };
     };
     responses: never;
@@ -1259,6 +2447,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_design_route_api_v1_geometry_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DesignAnalysisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_operations_route_api_v1_geometry_operations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_plot_shape_api_v1_geometry_plot_shape_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlotShapeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlotShapeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_geometry_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOut"];
+                };
+            };
+        };
+    };
+    analyze_site_route_api_v1_geometry_site_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteAnalysisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteAnalysis"];
                 };
             };
             /** @description Validation Error */
@@ -1793,6 +3133,37 @@ export interface operations {
             };
         };
     };
+    project_site_analysis_api_v1_projects__project_id__site_analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_versions_api_v1_projects__project_id__versions_get: {
         parameters: {
             query?: {
@@ -1881,6 +3252,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_version_analysis_api_v1_projects__project_id__versions__version_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignAnalysis"];
                 };
             };
             /** @description Validation Error */

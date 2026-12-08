@@ -1,6 +1,81 @@
 {
   "components": {
     "schemas": {
+      "AddOpening": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "addOpening",
+            "default": "addOpening",
+            "title": "Op",
+            "type": "string"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/Opening"
+          }
+        },
+        "required": [
+          "opening"
+        ],
+        "title": "AddOpening",
+        "type": "object"
+      },
+      "AddRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "createWalls": {
+            "default": false,
+            "description": "Add walls along every stretch of the new room's boundary that has none.",
+            "title": "Createwalls",
+            "type": "boolean"
+          },
+          "floorId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Floorid",
+            "type": "string"
+          },
+          "op": {
+            "const": "addRoom",
+            "default": "addRoom",
+            "title": "Op",
+            "type": "string"
+          },
+          "room": {
+            "$ref": "#/components/schemas/Room"
+          }
+        },
+        "required": [
+          "floorId",
+          "room"
+        ],
+        "title": "AddRoom",
+        "type": "object"
+      },
+      "AddWall": {
+        "additionalProperties": false,
+        "properties": {
+          "floorId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Floorid",
+            "type": "string"
+          },
+          "op": {
+            "const": "addWall",
+            "default": "addWall",
+            "title": "Op",
+            "type": "string"
+          },
+          "wall": {
+            "$ref": "#/components/schemas/Wall"
+          }
+        },
+        "required": [
+          "floorId",
+          "wall"
+        ],
+        "title": "AddWall",
+        "type": "object"
+      },
       "AdditionalRoom": {
         "additionalProperties": false,
         "properties": {
@@ -21,6 +96,121 @@
         "title": "AdditionalRoom",
         "type": "object"
       },
+      "Adjacency": {
+        "additionalProperties": false,
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionKind"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "openingIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Openingids",
+            "type": "array"
+          },
+          "roomId": {
+            "title": "Roomid",
+            "type": "string"
+          },
+          "sharedLengthMm": {
+            "title": "Sharedlengthmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "roomId",
+          "sharedLengthMm",
+          "connections",
+          "openingIds"
+        ],
+        "title": "Adjacency",
+        "type": "object"
+      },
+      "AnalysisOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "minUsableWidthMm": {
+            "default": 1000,
+            "description": "ArchNova default: buildable regions narrower than this are flagged.",
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Minusablewidthmm",
+            "type": "number"
+          },
+          "minWallSegmentMm": {
+            "default": 100,
+            "description": "ArchNova default: shortest wall pier left beside an opening.",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Minwallsegmentmm",
+            "type": "number"
+          },
+          "restrictions": {
+            "items": {
+              "$ref": "#/components/schemas/RestrictionZone"
+            },
+            "maxItems": 50,
+            "title": "Restrictions",
+            "type": "array"
+          },
+          "roomRules": {
+            "items": {
+              "$ref": "#/components/schemas/RoomDimensionRule"
+            },
+            "maxItems": 50,
+            "title": "Roomrules",
+            "type": "array"
+          }
+        },
+        "title": "AnalysisOptions",
+        "type": "object"
+      },
+      "Anchor": {
+        "description": "Which point of a rectangle stays put when it is resized.",
+        "enum": [
+          "sw",
+          "s",
+          "se",
+          "w",
+          "center",
+          "e",
+          "nw",
+          "n",
+          "ne"
+        ],
+        "title": "Anchor",
+        "type": "string"
+      },
+      "ApplyChanges": {
+        "additionalProperties": false,
+        "description": "Replays recorded element changes; used for undo and redo.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ElementChange"
+            },
+            "maxItems": 2000,
+            "title": "Changes",
+            "type": "array"
+          },
+          "op": {
+            "const": "applyChanges",
+            "default": "applyChanges",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ApplyChanges",
+        "type": "object"
+      },
       "AuthResponse": {
         "additionalProperties": false,
         "properties": {
@@ -36,6 +226,265 @@
           "tokens"
         ],
         "title": "AuthResponse",
+        "type": "object"
+      },
+      "Basis": {
+        "description": "Where a rule's threshold comes from.",
+        "enum": [
+          "geometric_fact",
+          "user_input",
+          "archnova_default"
+        ],
+        "title": "Basis",
+        "type": "string"
+      },
+      "Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post": {
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/AnalysisOptions"
+          }
+        },
+        "required": [
+          "options"
+        ],
+        "title": "Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post",
+        "type": "object"
+      },
+      "Bounds": {
+        "additionalProperties": false,
+        "properties": {
+          "depthMm": {
+            "title": "Depthmm",
+            "type": "number"
+          },
+          "maxX": {
+            "title": "Maxx",
+            "type": "number"
+          },
+          "maxY": {
+            "title": "Maxy",
+            "type": "number"
+          },
+          "minX": {
+            "title": "Minx",
+            "type": "number"
+          },
+          "minY": {
+            "title": "Miny",
+            "type": "number"
+          },
+          "widthMm": {
+            "title": "Widthmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minX",
+          "minY",
+          "maxX",
+          "maxY",
+          "widthMm",
+          "depthMm"
+        ],
+        "title": "Bounds",
+        "type": "object"
+      },
+      "BuildableArea": {
+        "additionalProperties": false,
+        "properties": {
+          "areaM2": {
+            "title": "Aream2",
+            "type": "number"
+          },
+          "areaMm2": {
+            "title": "Areamm2",
+            "type": "number"
+          },
+          "maxFootprintMm2": {
+            "description": "The smaller of the buildable area and the coverage limit.",
+            "title": "Maxfootprintmm2",
+            "type": "number"
+          },
+          "maxGroundCoverageMm2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "maxGroundCoverageRatio x plot area, when a limit is set.",
+            "title": "Maxgroundcoveragemm2"
+          },
+          "maxTotalFloorAreaMm2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "maxFloorAreaRatio x plot area, when a limit is set.",
+            "title": "Maxtotalfloorareamm2"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "plotRatio": {
+            "description": "Buildable area / plot area.",
+            "title": "Plotratio",
+            "type": "number"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/BuildableRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "restrictedAreaMm2": {
+            "title": "Restrictedareamm2",
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BuildableStatus"
+          }
+        },
+        "required": [
+          "status",
+          "method",
+          "regions",
+          "areaMm2",
+          "areaM2",
+          "plotRatio",
+          "restrictedAreaMm2",
+          "maxGroundCoverageMm2",
+          "maxFootprintMm2",
+          "maxTotalFloorAreaMm2"
+        ],
+        "title": "BuildableArea",
+        "type": "object"
+      },
+      "BuildableRegion": {
+        "additionalProperties": false,
+        "properties": {
+          "areaM2": {
+            "title": "Aream2",
+            "type": "number"
+          },
+          "areaMm2": {
+            "title": "Areamm2",
+            "type": "number"
+          },
+          "boundary": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Boundary",
+            "type": "array"
+          },
+          "holes": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/Point"
+              },
+              "type": "array"
+            },
+            "title": "Holes",
+            "type": "array"
+          },
+          "widthMm": {
+            "description": "Diameter of the largest circle that fits.",
+            "title": "Widthmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "boundary",
+          "holes",
+          "areaMm2",
+          "areaM2",
+          "widthMm"
+        ],
+        "title": "BuildableRegion",
+        "type": "object"
+      },
+      "BuildableStatus": {
+        "enum": [
+          "ok",
+          "empty",
+          "invalid_plot"
+        ],
+        "title": "BuildableStatus",
+        "type": "string"
+      },
+      "BuildingMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "basements": {
+            "title": "Basements",
+            "type": "integer"
+          },
+          "definitions": {
+            "title": "Definitions",
+            "type": "string"
+          },
+          "floorAreaRatio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floorarearatio"
+          },
+          "floorsAtOrAboveGround": {
+            "title": "Floorsatoraboveground",
+            "type": "integer"
+          },
+          "groundCoverageMm2": {
+            "description": "Area covered by the enclosed parts of any floor at or above ground.",
+            "title": "Groundcoveragemm2",
+            "type": "number"
+          },
+          "groundCoverageRatio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groundcoverageratio"
+          },
+          "heightMm": {
+            "description": "Ground to top of the top floor plus parapet (flat roof) — eaves for sloped roofs, whose ridge is not modelled.",
+            "title": "Heightmm",
+            "type": "number"
+          },
+          "totalFloorAreaMm2": {
+            "description": "Sum of enclosed areas of the floors at or above ground.",
+            "title": "Totalfloorareamm2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "floorsAtOrAboveGround",
+          "basements",
+          "heightMm",
+          "groundCoverageMm2",
+          "groundCoverageRatio",
+          "totalFloorAreaMm2",
+          "floorAreaRatio",
+          "definitions"
+        ],
+        "title": "BuildingMetrics",
         "type": "object"
       },
       "BuildingRequirements": {
@@ -117,6 +566,15 @@
         "title": "BuildingRequirements",
         "type": "object"
       },
+      "ChangeAction": {
+        "enum": [
+          "add",
+          "remove",
+          "update"
+        ],
+        "title": "ChangeAction",
+        "type": "string"
+      },
       "ChangePasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -139,6 +597,46 @@
         ],
         "title": "ChangePasswordRequest",
         "type": "object"
+      },
+      "CirculationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "reachableRoomIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reachableroomids",
+            "type": "array"
+          },
+          "unreachableRoomIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unreachableroomids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checked",
+          "reachableRoomIds",
+          "unreachableRoomIds"
+        ],
+        "title": "CirculationSummary",
+        "type": "object"
+      },
+      "ConnectionKind": {
+        "enum": [
+          "door",
+          "passage",
+          "open",
+          "wall"
+        ],
+        "title": "ConnectionKind",
+        "type": "string"
       },
       "ConstraintSource": {
         "enum": [
@@ -210,6 +708,29 @@
         "title": "ContactTopic",
         "type": "string"
       },
+      "CornerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "CornerIn",
+        "type": "object"
+      },
       "CustomRoom": {
         "additionalProperties": false,
         "properties": {
@@ -244,6 +765,66 @@
           "name"
         ],
         "title": "CustomRoom",
+        "type": "object"
+      },
+      "DesignAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "buildable": {
+            "$ref": "#/components/schemas/BuildableArea"
+          },
+          "circulation": {
+            "$ref": "#/components/schemas/CirculationSummary"
+          },
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/FloorGeometry"
+            },
+            "title": "Floors",
+            "type": "array"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/BuildingMetrics"
+          },
+          "plot": {
+            "$ref": "#/components/schemas/PlotGeometry"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "schemaVersion": {
+            "title": "Schemaversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "plot",
+          "buildable",
+          "floors",
+          "metrics",
+          "circulation",
+          "report"
+        ],
+        "title": "DesignAnalysis",
+        "type": "object"
+      },
+      "DesignAnalysisIn": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "additionalProperties": true,
+            "title": "Document",
+            "type": "object"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AnalysisOptions"
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "title": "DesignAnalysisIn",
         "type": "object"
       },
       "DesignConstraints": {
@@ -310,6 +891,36 @@
         "title": "DesignConstraints",
         "type": "object"
       },
+      "Dimensions": {
+        "additionalProperties": false,
+        "properties": {
+          "areaM2": {
+            "title": "Aream2",
+            "type": "number"
+          },
+          "areaMm2": {
+            "title": "Areamm2",
+            "type": "number"
+          },
+          "lengthMm": {
+            "title": "Lengthmm",
+            "type": "number"
+          },
+          "widthMm": {
+            "description": "Shorter side of the bounding rectangle on the room axis.",
+            "title": "Widthmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "widthMm",
+          "lengthMm",
+          "areaMm2",
+          "areaM2"
+        ],
+        "title": "Dimensions",
+        "type": "object"
+      },
       "DiningArrangement": {
         "enum": [
           "separate",
@@ -319,6 +930,40 @@
         ],
         "title": "DiningArrangement",
         "type": "string"
+      },
+      "DoorOperation": {
+        "enum": [
+          "hinged_single",
+          "hinged_double",
+          "sliding",
+          "folding"
+        ],
+        "title": "DoorOperation",
+        "type": "string"
+      },
+      "DoorSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "hingeEnd": {
+            "$ref": "#/components/schemas/WallEnd",
+            "default": "start"
+          },
+          "isMainEntrance": {
+            "default": false,
+            "title": "Ismainentrance",
+            "type": "boolean"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/DoorOperation",
+            "default": "hinged_single"
+          },
+          "swingSide": {
+            "$ref": "#/components/schemas/WallSide",
+            "default": "left"
+          }
+        },
+        "title": "DoorSpec",
+        "type": "object"
       },
       "EdgeSetback": {
         "additionalProperties": false,
@@ -340,6 +985,217 @@
           "distanceMm"
         ],
         "title": "EdgeSetback",
+        "type": "object"
+      },
+      "ElementChange": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ChangeAction"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "collection": {
+            "enum": [
+              "rooms",
+              "walls",
+              "openings",
+              "staircases",
+              "furniture",
+              "floors"
+            ],
+            "title": "Collection",
+            "type": "string"
+          },
+          "floorId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for floors themselves.",
+            "title": "Floorid"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "index": {
+            "description": "Position in the collection.",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "collection",
+          "floorId",
+          "id",
+          "index"
+        ],
+        "title": "ElementChange",
+        "type": "object"
+      },
+      "ElementKind": {
+        "enum": [
+          "site",
+          "plot_edge",
+          "restriction",
+          "building",
+          "floor",
+          "room",
+          "wall",
+          "opening",
+          "staircase",
+          "furniture"
+        ],
+        "title": "ElementKind",
+        "type": "string"
+      },
+      "ElementRef": {
+        "additionalProperties": false,
+        "properties": {
+          "floorId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floorid"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ElementKind"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ElementRef",
+        "type": "object"
+      },
+      "FloorGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "elevationMm": {
+            "title": "Elevationmm",
+            "type": "number"
+          },
+          "enclosedAreaMm2": {
+            "description": "As gross, excluding balconies, terraces, gardens and parking.",
+            "title": "Enclosedareamm2",
+            "type": "number"
+          },
+          "footprint": {
+            "items": {
+              "$ref": "#/components/schemas/BuildableRegion"
+            },
+            "title": "Footprint",
+            "type": "array"
+          },
+          "grossAreaMm2": {
+            "description": "Union of rooms and wall bodies.",
+            "title": "Grossareamm2",
+            "type": "number"
+          },
+          "heightMm": {
+            "title": "Heightmm",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningGeometry"
+            },
+            "title": "Openings",
+            "type": "array"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomGeometry"
+            },
+            "title": "Rooms",
+            "type": "array"
+          },
+          "staircases": {
+            "items": {
+              "$ref": "#/components/schemas/StairGeometry"
+            },
+            "title": "Staircases",
+            "type": "array"
+          },
+          "topElevationMm": {
+            "title": "Topelevationmm",
+            "type": "number"
+          },
+          "walls": {
+            "items": {
+              "$ref": "#/components/schemas/WallGeometry"
+            },
+            "title": "Walls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "name",
+          "elevationMm",
+          "heightMm",
+          "topElevationMm",
+          "grossAreaMm2",
+          "enclosedAreaMm2",
+          "footprint",
+          "rooms",
+          "walls",
+          "openings",
+          "staircases"
+        ],
+        "title": "FloorGeometry",
         "type": "object"
       },
       "FloorIn": {
@@ -478,6 +1334,96 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "Issue": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/IssueCategory"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/ElementRef"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "id": {
+            "description": "Stable for the same rule and elements; used to diff reports.",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to show a marker, if any."
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ruleId": {
+            "title": "Ruleid",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "id",
+          "ruleId",
+          "severity",
+          "category",
+          "elements",
+          "message"
+        ],
+        "title": "Issue",
+        "type": "object"
+      },
+      "IssueCategory": {
+        "enum": [
+          "geometry",
+          "user_requirement",
+          "design",
+          "regulation",
+          "structural"
+        ],
+        "title": "IssueCategory",
+        "type": "string"
+      },
+      "JunctionKind": {
+        "enum": [
+          "corner",
+          "tee",
+          "continuation"
+        ],
+        "title": "JunctionKind",
+        "type": "string"
+      },
       "KitchenRequirement": {
         "additionalProperties": false,
         "properties": {
@@ -541,6 +1487,531 @@
           "refreshToken"
         ],
         "title": "LogoutRequest",
+        "type": "object"
+      },
+      "Measurement": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "description": "mm, mm2, m2, deg, ratio, count",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "title": "Measurement",
+        "type": "object"
+      },
+      "ModifyDimensions": {
+        "additionalProperties": false,
+        "properties": {
+          "elementId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Elementid",
+            "type": "string"
+          },
+          "op": {
+            "const": "modifyDimensions",
+            "default": "modifyDimensions",
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "camelCase dimension fields, e.g. {'thicknessMm': 230}. Allowed: rooms: ceilingHeightMm; walls: heightMm, thicknessMm; openings: heightMm, offsetMm, sillHeightMm, widthMm; staircases: riserHeightMm, treadDepthMm, widthMm; furniture: depthMm, heightMm, widthMm; floors: heightMm",
+            "minProperties": 1,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "elementId",
+          "values"
+        ],
+        "title": "ModifyDimensions",
+        "type": "object"
+      },
+      "MoveOpening": {
+        "additionalProperties": false,
+        "properties": {
+          "offsetMm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Offsetmm",
+            "type": "number"
+          },
+          "op": {
+            "const": "moveOpening",
+            "default": "moveOpening",
+            "title": "Op",
+            "type": "string"
+          },
+          "openingId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Openingid",
+            "type": "string"
+          },
+          "wallId": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Move to another wall.",
+            "title": "Wallid"
+          }
+        },
+        "required": [
+          "openingId",
+          "offsetMm"
+        ],
+        "title": "MoveOpening",
+        "type": "object"
+      },
+      "MoveRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "dxMm": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "title": "Dxmm",
+            "type": "number"
+          },
+          "dyMm": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "title": "Dymm",
+            "type": "number"
+          },
+          "moveWalls": {
+            "default": false,
+            "description": "Also move walls (with their openings) that bound only this room.",
+            "title": "Movewalls",
+            "type": "boolean"
+          },
+          "op": {
+            "const": "moveRoom",
+            "default": "moveRoom",
+            "title": "Op",
+            "type": "string"
+          },
+          "roomId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Roomid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "roomId",
+          "dxMm",
+          "dyMm"
+        ],
+        "title": "MoveRoom",
+        "type": "object"
+      },
+      "Opening": {
+        "additionalProperties": false,
+        "description": "A door, window or passage hosted by a wall.\n\n``offsetMm`` is measured along the wall from its start point to the\nopening's near edge.",
+        "properties": {
+          "door": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoorSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightMm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Heightmm",
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OpeningKind"
+          },
+          "offsetMm": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Offsetmm",
+            "type": "number"
+          },
+          "sillHeightMm": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Sillheightmm",
+            "type": "number"
+          },
+          "wallId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Wallid",
+            "type": "string"
+          },
+          "widthMm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Widthmm",
+            "type": "number"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "wallId",
+          "kind",
+          "offsetMm",
+          "widthMm",
+          "heightMm"
+        ],
+        "title": "Opening",
+        "type": "object"
+      },
+      "OpeningGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "center": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "connects": {
+            "description": "Room ids on either side; 'outside' for the exterior.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Connects",
+            "type": "array"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "endOffsetMm": {
+            "title": "Endoffsetmm",
+            "type": "number"
+          },
+          "headHeightMm": {
+            "title": "Headheightmm",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OpeningKind"
+          },
+          "sillHeightMm": {
+            "title": "Sillheightmm",
+            "type": "number"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "startOffsetMm": {
+            "title": "Startoffsetmm",
+            "type": "number"
+          },
+          "wallId": {
+            "title": "Wallid",
+            "type": "string"
+          },
+          "widthMm": {
+            "title": "Widthmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "wallId",
+          "kind",
+          "startOffsetMm",
+          "endOffsetMm",
+          "widthMm",
+          "sillHeightMm",
+          "headHeightMm",
+          "start",
+          "end",
+          "center",
+          "connects"
+        ],
+        "title": "OpeningGeometry",
+        "type": "object"
+      },
+      "OpeningKind": {
+        "enum": [
+          "door",
+          "window",
+          "passage"
+        ],
+        "title": "OpeningKind",
+        "type": "string"
+      },
+      "OperationError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "operationIndex": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operationindex"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "operationIndex"
+        ],
+        "title": "OperationError",
+        "type": "object"
+      },
+      "OperationPolicy": {
+        "enum": [
+          "allow",
+          "reject_new_errors"
+        ],
+        "title": "OperationPolicy",
+        "type": "string"
+      },
+      "OperationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "affectedElementIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affectedelementids",
+            "type": "array"
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Analysis of the resulting design (of the refused result when rejected)."
+          },
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ElementChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "document": {
+            "additionalProperties": true,
+            "description": "The resulting design if applied, otherwise the original, unchanged.",
+            "title": "Document",
+            "type": "object"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "introducedIssueIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Introducedissueids",
+            "type": "array"
+          },
+          "inverse": {
+            "description": "Apply to the result to undo.",
+            "items": {
+              "$ref": "#/components/schemas/ApplyChanges"
+            },
+            "title": "Inverse",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "resolvedIssueIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolvedissueids",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OperationStatus"
+          }
+        },
+        "required": [
+          "status",
+          "applied",
+          "document",
+          "changes",
+          "inverse",
+          "affectedElementIds",
+          "notes",
+          "error",
+          "introducedIssueIds",
+          "resolvedIssueIds",
+          "analysis"
+        ],
+        "title": "OperationResult",
+        "type": "object"
+      },
+      "OperationStatus": {
+        "enum": [
+          "applied",
+          "rejected",
+          "invalid"
+        ],
+        "title": "OperationStatus",
+        "type": "string"
+      },
+      "OperationsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "additionalProperties": true,
+            "title": "Document",
+            "type": "object"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "addOpening": "#/components/schemas/AddOpening",
+                  "addRoom": "#/components/schemas/AddRoom",
+                  "addWall": "#/components/schemas/AddWall",
+                  "applyChanges": "#/components/schemas/ApplyChanges",
+                  "modifyDimensions": "#/components/schemas/ModifyDimensions",
+                  "moveOpening": "#/components/schemas/MoveOpening",
+                  "moveRoom": "#/components/schemas/MoveRoom",
+                  "removeOpening": "#/components/schemas/RemoveOpening",
+                  "removeRoom": "#/components/schemas/RemoveRoom",
+                  "removeWall": "#/components/schemas/RemoveWall",
+                  "resizeRoom": "#/components/schemas/ResizeRoom"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AddRoom"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveRoom"
+                },
+                {
+                  "$ref": "#/components/schemas/MoveRoom"
+                },
+                {
+                  "$ref": "#/components/schemas/ResizeRoom"
+                },
+                {
+                  "$ref": "#/components/schemas/AddWall"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveWall"
+                },
+                {
+                  "$ref": "#/components/schemas/AddOpening"
+                },
+                {
+                  "$ref": "#/components/schemas/MoveOpening"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveOpening"
+                },
+                {
+                  "$ref": "#/components/schemas/ModifyDimensions"
+                },
+                {
+                  "$ref": "#/components/schemas/ApplyChanges"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AnalysisOptions"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/OperationPolicy",
+            "default": "allow"
+          }
+        },
+        "required": [
+          "document",
+          "operations"
+        ],
+        "title": "OperationsIn",
         "type": "object"
       },
       "Page_ProjectOut_": {
@@ -671,6 +2142,318 @@
           "email"
         ],
         "title": "PasswordResetRequest",
+        "type": "object"
+      },
+      "PlotEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "depthMm": {
+            "description": "Plot depth measured inward, perpendicular to the edge.",
+            "title": "Depthmm",
+            "type": "number"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "facing": {
+            "description": "Nearest of N, NE, E, SE, S, SW, W, NW.",
+            "title": "Facing",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "lengthMm": {
+            "title": "Lengthmm",
+            "type": "number"
+          },
+          "outwardBearingDeg": {
+            "description": "True-north bearing the edge faces.",
+            "title": "Outwardbearingdeg",
+            "type": "number"
+          },
+          "roadFacing": {
+            "title": "Roadfacing",
+            "type": "boolean"
+          },
+          "roadWidthMm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roadwidthmm"
+          },
+          "setbackMm": {
+            "title": "Setbackmm",
+            "type": "number"
+          },
+          "side": {
+            "$ref": "#/components/schemas/PlotSide"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Point"
+          }
+        },
+        "required": [
+          "index",
+          "start",
+          "end",
+          "lengthMm",
+          "outwardBearingDeg",
+          "facing",
+          "side",
+          "roadFacing",
+          "roadWidthMm",
+          "setbackMm",
+          "depthMm"
+        ],
+        "title": "PlotEdge",
+        "type": "object"
+      },
+      "PlotGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "areaM2": {
+            "title": "Aream2",
+            "type": "number"
+          },
+          "areaMm2": {
+            "title": "Areamm2",
+            "type": "number"
+          },
+          "boundary": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Boundary",
+            "type": "array"
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/Bounds"
+          },
+          "convex": {
+            "title": "Convex",
+            "type": "boolean"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/PlotEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "frontEdgeIndex": {
+            "title": "Frontedgeindex",
+            "type": "integer"
+          },
+          "northAngleDeg": {
+            "title": "Northangledeg",
+            "type": "number"
+          },
+          "perimeterMm": {
+            "title": "Perimetermm",
+            "type": "number"
+          },
+          "simple": {
+            "title": "Simple",
+            "type": "boolean"
+          },
+          "trueNorthBoundary": {
+            "description": "The boundary in (east, north) coordinates: x = east, y = true north.",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Truenorthboundary",
+            "type": "array"
+          },
+          "vertices": {
+            "items": {
+              "$ref": "#/components/schemas/PlotVertex"
+            },
+            "title": "Vertices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "boundary",
+          "simple",
+          "convex",
+          "areaMm2",
+          "areaM2",
+          "perimeterMm",
+          "bounds",
+          "northAngleDeg",
+          "frontEdgeIndex",
+          "vertices",
+          "edges",
+          "trueNorthBoundary"
+        ],
+        "title": "PlotGeometry",
+        "type": "object"
+      },
+      "PlotShapeIn": {
+        "additionalProperties": false,
+        "description": "Build a canonical plot boundary. Rectangle: widthMm, depthMm.\nTapered: widthMm (front), rearWidthMm, depthMm, rearOffsetMm.\nPolygon: corners in either winding.",
+        "properties": {
+          "corners": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CornerIn"
+                },
+                "maxItems": 512,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners"
+          },
+          "depthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depthmm"
+          },
+          "rearOffsetMm": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Rearoffsetmm",
+            "type": "number"
+          },
+          "rearWidthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rearwidthmm"
+          },
+          "shape": {
+            "enum": [
+              "rectangle",
+              "tapered",
+              "polygon"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "widthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Widthmm"
+          }
+        },
+        "required": [
+          "shape"
+        ],
+        "title": "PlotShapeIn",
+        "type": "object"
+      },
+      "PlotShapeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "boundary": {
+            "description": "Counter-clockwise; use as site.boundary.",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Boundary",
+            "type": "array"
+          },
+          "edgeLabels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Edgelabels",
+            "type": "array"
+          },
+          "reoriented": {
+            "title": "Reoriented",
+            "type": "boolean"
+          },
+          "sourceEdges": {
+            "description": "For each boundary edge, the edge number in the order given.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sourceedges",
+            "type": "array"
+          }
+        },
+        "required": [
+          "boundary",
+          "sourceEdges",
+          "edgeLabels",
+          "reoriented"
+        ],
+        "title": "PlotShapeOut",
+        "type": "object"
+      },
+      "PlotSide": {
+        "enum": [
+          "front",
+          "rear",
+          "left",
+          "right"
+        ],
+        "title": "PlotSide",
+        "type": "string"
+      },
+      "PlotVertex": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "interiorAngleDeg": {
+            "title": "Interiorangledeg",
+            "type": "number"
+          },
+          "point": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "reflex": {
+            "title": "Reflex",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "index",
+          "point",
+          "interiorAngleDeg",
+          "reflex"
+        ],
+        "title": "PlotVertex",
         "type": "object"
       },
       "Point": {
@@ -954,6 +2737,75 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RemoveOpening": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "removeOpening",
+            "default": "removeOpening",
+            "title": "Op",
+            "type": "string"
+          },
+          "openingId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Openingid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "openingId"
+        ],
+        "title": "RemoveOpening",
+        "type": "object"
+      },
+      "RemoveRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "removeRoom",
+            "default": "removeRoom",
+            "title": "Op",
+            "type": "string"
+          },
+          "removeWalls": {
+            "default": false,
+            "description": "Also remove walls (and their openings) that bound only this room.",
+            "title": "Removewalls",
+            "type": "boolean"
+          },
+          "roomId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Roomid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "roomId"
+        ],
+        "title": "RemoveRoom",
+        "type": "object"
+      },
+      "RemoveWall": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "removeWall",
+            "default": "removeWall",
+            "title": "Op",
+            "type": "string"
+          },
+          "wallId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Wallid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId"
+        ],
+        "title": "RemoveWall",
+        "type": "object"
+      },
       "RequirementsIn": {
         "additionalProperties": false,
         "properties": {
@@ -984,6 +2836,113 @@
           "updatedAt"
         ],
         "title": "RequirementsOut",
+        "type": "object"
+      },
+      "ResizeRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "anchor": {
+            "$ref": "#/components/schemas/Anchor",
+            "default": "sw"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Point"
+                },
+                "maxItems": 512,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "New boundary. Or give widthMm/depthMm for a rectangle.",
+            "title": "Boundary"
+          },
+          "depthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depthmm"
+          },
+          "op": {
+            "const": "resizeRoom",
+            "default": "resizeRoom",
+            "title": "Op",
+            "type": "string"
+          },
+          "roomId": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "syncWalls": {
+            "default": false,
+            "description": "Rebuild walls that bound only this room on the new boundary; their openings keep their position along the wall where they still fit.",
+            "title": "Syncwalls",
+            "type": "boolean"
+          },
+          "widthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Widthmm"
+          }
+        },
+        "required": [
+          "roomId"
+        ],
+        "title": "ResizeRoom",
+        "type": "object"
+      },
+      "RestrictionZone": {
+        "additionalProperties": false,
+        "description": "Part of the plot the user excludes from building (easement, well, tree…).",
+        "properties": {
+          "boundary": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "maxItems": 512,
+            "minItems": 3,
+            "title": "Boundary",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "boundary"
+        ],
+        "title": "RestrictionZone",
         "type": "object"
       },
       "RoadFrontage": {
@@ -1021,6 +2980,223 @@
         "title": "RoadFrontage",
         "type": "object"
       },
+      "Room": {
+        "additionalProperties": false,
+        "properties": {
+          "boundary": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "maxItems": 512,
+            "minItems": 3,
+            "title": "Boundary",
+            "type": "array"
+          },
+          "ceilingHeightMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ceilingheightmm"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "boundary"
+        ],
+        "title": "Room",
+        "type": "object"
+      },
+      "RoomDimensionRule": {
+        "additionalProperties": false,
+        "description": "A minimum room size supplied with the request.\n\nArchNova ships no minimum sizes of its own: values come from the user or\nfrom a regulation the user cites in ``reference``.",
+        "properties": {
+          "minClearAreaM2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minclearaream2"
+          },
+          "minClearLengthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minclearlengthmm"
+          },
+          "minClearWidthMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minclearwidthmm"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "roomTypes": {
+            "description": "Empty means every room type.",
+            "items": {
+              "$ref": "#/components/schemas/RoomType"
+            },
+            "title": "Roomtypes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RuleSource",
+            "default": "user"
+          }
+        },
+        "title": "RoomDimensionRule",
+        "type": "object"
+      },
+      "RoomGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "adjacent": {
+            "items": {
+              "$ref": "#/components/schemas/Adjacency"
+            },
+            "title": "Adjacent",
+            "type": "array"
+          },
+          "axisDeg": {
+            "description": "Plan angle of the room's longest side.",
+            "title": "Axisdeg",
+            "type": "number"
+          },
+          "centreline": {
+            "$ref": "#/components/schemas/Dimensions",
+            "description": "As drawn: room boundaries follow wall centrelines."
+          },
+          "clear": {
+            "$ref": "#/components/schemas/Dimensions",
+            "description": "Inside wall faces (carpet area)."
+          },
+          "clearBoundary": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Clearboundary",
+            "type": "array"
+          },
+          "external": {
+            "$ref": "#/components/schemas/Dimensions",
+            "description": "Outside wall faces."
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "openSpace": {
+            "description": "Garden, parking, balcony or terrace.",
+            "title": "Openspace",
+            "type": "boolean"
+          },
+          "perimeterMm": {
+            "title": "Perimetermm",
+            "type": "number"
+          },
+          "rectangular": {
+            "title": "Rectangular",
+            "type": "boolean"
+          },
+          "simple": {
+            "title": "Simple",
+            "type": "boolean"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "wallCoverageRatio": {
+            "description": "Share of the boundary that has walls.",
+            "title": "Wallcoverageratio",
+            "type": "number"
+          },
+          "withinBuildable": {
+            "title": "Withinbuildable",
+            "type": "boolean"
+          },
+          "withinPlot": {
+            "title": "Withinplot",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "simple",
+          "rectangular",
+          "openSpace",
+          "axisDeg",
+          "perimeterMm",
+          "centreline",
+          "clear",
+          "external",
+          "clearBoundary",
+          "wallCoverageRatio",
+          "withinPlot",
+          "withinBuildable",
+          "adjacent"
+        ],
+        "title": "RoomGeometry",
+        "type": "object"
+      },
       "RoomType": {
         "enum": [
           "living",
@@ -1048,6 +3224,77 @@
         "title": "RoomType",
         "type": "string"
       },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "category": {
+            "$ref": "#/components/schemas/IssueCategory"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "basis",
+          "title",
+          "description"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "RuleSource": {
+        "enum": [
+          "user",
+          "regulation"
+        ],
+        "title": "RuleSource",
+        "type": "string"
+      },
+      "RulesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "engineVersion": {
+            "title": "Engineversion",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engineVersion",
+          "disclaimer",
+          "rules"
+        ],
+        "title": "RulesOut",
+        "type": "object"
+      },
       "Setbacks": {
         "additionalProperties": false,
         "description": "Required open distance from each boundary edge.\n\n``perEdge`` overrides ``defaultMm`` for the listed edges.",
@@ -1069,6 +3316,15 @@
         },
         "title": "Setbacks",
         "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "error",
+          "warning",
+          "info"
+        ],
+        "title": "Severity",
+        "type": "string"
       },
       "Site": {
         "additionalProperties": false,
@@ -1104,6 +3360,46 @@
           "boundary"
         ],
         "title": "Site",
+        "type": "object"
+      },
+      "SiteAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "buildable": {
+            "$ref": "#/components/schemas/BuildableArea"
+          },
+          "plot": {
+            "$ref": "#/components/schemas/PlotGeometry"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          }
+        },
+        "required": [
+          "plot",
+          "buildable",
+          "report"
+        ],
+        "title": "SiteAnalysis",
+        "type": "object"
+      },
+      "SiteAnalysisIn": {
+        "additionalProperties": false,
+        "properties": {
+          "constraints": {
+            "$ref": "#/components/schemas/DesignConstraints"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AnalysisOptions"
+          },
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "title": "SiteAnalysisIn",
         "type": "object"
       },
       "SiteIn": {
@@ -1144,6 +3440,130 @@
         ],
         "title": "SiteOut",
         "type": "object"
+      },
+      "StairGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "actualRiserMm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actualrisermm"
+          },
+          "arrivalRoomIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Arrivalroomids",
+            "type": "array"
+          },
+          "fits": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flights fit the footprint (null if not checkable).",
+            "title": "Fits"
+          },
+          "footprintAreaMm2": {
+            "title": "Footprintareamm2",
+            "type": "number"
+          },
+          "fromLevel": {
+            "title": "Fromlevel",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "riseMm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risemm"
+          },
+          "risers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risers"
+          },
+          "toLevel": {
+            "title": "Tolevel",
+            "type": "integer"
+          },
+          "totalGoingMm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalgoingmm"
+          },
+          "treads": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treads"
+          },
+          "type": {
+            "$ref": "#/components/schemas/StairType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "fromLevel",
+          "toLevel",
+          "riseMm",
+          "risers",
+          "actualRiserMm",
+          "treads",
+          "totalGoingMm",
+          "footprintAreaMm2",
+          "fits",
+          "arrivalRoomIds"
+        ],
+        "title": "StairGeometry",
+        "type": "object"
+      },
+      "StairType": {
+        "enum": [
+          "straight",
+          "l_shaped",
+          "u_shaped",
+          "spiral"
+        ],
+        "title": "StairType",
+        "type": "string"
       },
       "StaircaseKind": {
         "enum": [
@@ -1299,6 +3719,75 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "disclaimer": {
+            "default": "Geometric validation only. ArchNova checks the geometry and the limits you entered. It does not know or check any jurisdiction's building regulations, and its results are not architectural or structural approval. Have the design reviewed by a licensed architect and a structural engineer.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "engineVersion": {
+            "default": "1.0.0",
+            "title": "Engineversion",
+            "type": "string"
+          },
+          "geometryValid": {
+            "description": "No geometry errors. Says nothing about regulations or structure.",
+            "title": "Geometryvalid",
+            "type": "boolean"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ValidationSummary"
+          }
+        },
+        "required": [
+          "geometryValid",
+          "summary",
+          "issues"
+        ],
+        "title": "ValidationReport",
+        "type": "object"
+      },
+      "ValidationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "byCategory": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bycategory",
+            "type": "object"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "infos": {
+            "title": "Infos",
+            "type": "integer"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errors",
+          "warnings",
+          "infos",
+          "byCategory"
+        ],
+        "title": "ValidationSummary",
         "type": "object"
       },
       "VersionCreate": {
@@ -1581,6 +4070,230 @@
           "isCurrent"
         ],
         "title": "VersionSummary",
+        "type": "object"
+      },
+      "Wall": {
+        "additionalProperties": false,
+        "description": "A straight wall segment along its centreline.",
+        "properties": {
+          "end": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "heightMm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Overrides the floor height when set.",
+            "title": "Heightmm"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WallKind"
+          },
+          "loadBearing": {
+            "default": false,
+            "title": "Loadbearing",
+            "type": "boolean"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "thicknessMm": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Thicknessmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "thicknessMm",
+          "kind"
+        ],
+        "title": "Wall",
+        "type": "object"
+      },
+      "WallEnd": {
+        "enum": [
+          "start",
+          "end"
+        ],
+        "title": "WallEnd",
+        "type": "string"
+      },
+      "WallGeometry": {
+        "additionalProperties": false,
+        "properties": {
+          "angleDeg": {
+            "title": "Angledeg",
+            "type": "number"
+          },
+          "facesOutside": {
+            "title": "Facesoutside",
+            "type": "boolean"
+          },
+          "footprint": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Footprint",
+            "type": "array"
+          },
+          "heightMm": {
+            "title": "Heightmm",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "junctions": {
+            "items": {
+              "$ref": "#/components/schemas/WallJunction"
+            },
+            "title": "Junctions",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WallKind"
+          },
+          "leftRoomIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Leftroomids",
+            "type": "array"
+          },
+          "lengthMm": {
+            "title": "Lengthmm",
+            "type": "number"
+          },
+          "openingIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Openingids",
+            "type": "array"
+          },
+          "rightRoomIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rightroomids",
+            "type": "array"
+          },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "thicknessMm": {
+            "title": "Thicknessmm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "lengthMm",
+          "thicknessMm",
+          "heightMm",
+          "angleDeg",
+          "footprint",
+          "leftRoomIds",
+          "rightRoomIds",
+          "facesOutside",
+          "shared",
+          "junctions",
+          "openingIds"
+        ],
+        "title": "WallGeometry",
+        "type": "object"
+      },
+      "WallJunction": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "atEnd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'start' or 'end' of this wall, or null if mid-wall.",
+            "title": "Atend"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JunctionKind"
+          },
+          "wallId": {
+            "title": "Wallid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId",
+          "kind",
+          "at",
+          "atEnd"
+        ],
+        "title": "WallJunction",
+        "type": "object"
+      },
+      "WallKind": {
+        "enum": [
+          "exterior",
+          "interior",
+          "parapet"
+        ],
+        "title": "WallKind",
+        "type": "string"
+      },
+      "WallSide": {
+        "description": "Side of a wall when walking from its start to its end.",
+        "enum": [
+          "left",
+          "right"
+        ],
+        "title": "WallSide",
+        "type": "string"
+      },
+      "WindowOperation": {
+        "enum": [
+          "casement",
+          "sliding",
+          "fixed",
+          "louvered"
+        ],
+        "title": "WindowOperation",
+        "type": "string"
+      },
+      "WindowSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/WindowOperation",
+            "default": "casement"
+          }
+        },
+        "title": "WindowSpec",
         "type": "object"
       }
     },
@@ -1887,6 +4600,220 @@
         "summary": "Send Message",
         "tags": [
           "contact"
+        ]
+      }
+    },
+    "/api/v1/geometry/analyze": {
+      "post": {
+        "description": "Derived geometry and validation report for a design document.",
+        "operationId": "analyze_design_route_api_v1_geometry_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesignAnalysisIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyze Design Route",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/api/v1/geometry/operations": {
+      "post": {
+        "description": "Apply operations to a copy of the document (atomically). Always 200 for a\nwell-formed request: ``status`` says whether the change was applied,\nrejected by the policy, or invalid (and the original document is returned).",
+        "operationId": "apply_operations_route_api_v1_geometry_operations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply Operations Route",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/api/v1/geometry/plot-shape": {
+      "post": {
+        "operationId": "build_plot_shape_api_v1_geometry_plot_shape_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlotShapeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlotShapeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Build Plot Shape",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/api/v1/geometry/rules": {
+      "get": {
+        "description": "Every check the engine can report, with its category and basis.",
+        "operationId": "list_rules_api_v1_geometry_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Rules",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/api/v1/geometry/site": {
+      "post": {
+        "description": "Plot geometry (edges, sides, bearings) and the buildable area.",
+        "operationId": "analyze_site_route_api_v1_geometry_site_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteAnalysisIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyze Site Route",
+        "tags": [
+          "geometry"
         ]
       }
     },
@@ -2707,6 +5634,55 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/site/analysis": {
+      "get": {
+        "description": "Plot geometry and buildable area of the project's saved site.",
+        "operationId": "project_site_analysis_api_v1_projects__project_id__site_analysis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Project Site Analysis",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/versions": {
       "get": {
         "operationId": "list_versions_api_v1_projects__project_id__versions_get",
@@ -2890,6 +5866,132 @@
         "summary": "Get Version",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/versions/{version_id}/analysis": {
+      "get": {
+        "description": "Analyse a saved design version. If the project has requirements, room\ncounts are compared with them (``programme.room_count``).",
+        "operationId": "project_version_analysis_api_v1_projects__project_id__versions__version_id__analysis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Project Version Analysis",
+        "tags": [
+          "geometry"
+        ]
+      },
+      "post": {
+        "description": "As the GET, with analysis options (room minimums, restrictions, thresholds).",
+        "operationId": "project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_project_version_analysis_with_options_api_v1_projects__project_id__versions__version_id__analysis_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Project Version Analysis With Options",
+        "tags": [
+          "geometry"
         ]
       }
     },
