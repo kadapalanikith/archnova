@@ -176,8 +176,31 @@ Current as of Phase 4 (2026-12-08).
 
 ## Floor-plan generation (Phase 5, in progress)
 
-- **Only requirements normalisation exists so far (M1).** No layouts are
-  generated yet, and the app does not show the programme.
+- **Only requirements normalisation (M1) and candidate scoring (M2) exist.**
+  No layouts are generated yet, and the app does not show the programme.
+  Scoring has no API endpoint; it ranks designs that something else supplies.
+- **Scoring needs programme room ids.** A candidate's rooms must use the
+  programme's ids (`bedroom-2`, …); a room with another id counts as missing.
+  The M3 generator must produce these ids.
+- **"Near" means at most one room between**, walking through doors, passages
+  or open sides, on the same floor. Rooms on different floors are never
+  adjacent, connected or near. A room that shares only a wall (no opening)
+  is adjacent, but near only if a walking route through at most one room
+  joins them.
+- **Parking road access is a distance approximation:** the parking room must
+  lie within the road setback plus 1 m of a road-facing plot edge. Driveways,
+  gates and turning space are not modelled.
+- **Vastu scoring is deferred to M6.** Vastu preferences are normalised (M1)
+  but not scored.
+- **Step-free entrance is not evaluated** (ramps and thresholds are not
+  modelled); it is shown as `evaluated: false` and never affects ranking.
+- A **mandatory target area** is met only within ±0.01 m² of the target.
+  This is strict on purpose, since the user chose it; a minimum or maximum is
+  usually what is meant.
+- Infeasible candidates are ordered by their number of hard violations, and
+  one design fault can raise several Phase 4 errors.
+- Ranking 10 large candidates takes seconds, almost all of it in the Phase 4
+  geometry analysis (see the M2 benchmark in `DEVELOPMENT_PROGRESS.md`).
 - **No AI provider.** By decision (ADR-028) there is only a provider
   interface (still to come) and a scripted fake. The brief's free-text notes
   are kept but not interpreted (`notes.not_interpreted`).

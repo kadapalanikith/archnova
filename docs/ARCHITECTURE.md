@@ -93,12 +93,14 @@ requirements (form + optional free text)
 
 The LLM's role is interpretation and explanation, never placement.
 
-Built so far (M1): `app/engines/generation` turns the brief
+Built so far (M1, M2): `app/engines/generation` turns the brief
 (`BuildingRequirements`), structured `DesignPreferences`, the floors and the
-optional site into a `Programme` (`POST /generation/normalize`, ADR-027). The
-remaining milestones are listed in `DEVELOPMENT_PROGRESS.md`: relationship
-rules and scoring, the single- and multi-floor generator, generation jobs and
-candidate acceptance, the Vastu layer, the LLM interface and the app flow.
+optional site into a `Programme` (`POST /generation/normalize`, ADR-027).
+M2 (`scoring.py`, ADR-029) evaluates and ranks candidate designs against that
+programme; it has no endpoint and generates nothing. The remaining milestones
+are listed in `DEVELOPMENT_PROGRESS.md`: the single- and multi-floor
+generator, generation jobs and candidate acceptance, the Vastu layer, the LLM
+interface and the app flow.
 
 ## 5. Repository layout
 
@@ -396,3 +398,47 @@ in it carries a **priority** (`mandatory`, `strong`, `optional`) and a
   plus a rule-pack registry that accepts only sourced, reviewed rules
   (`VASTU_ENGINE.md`). Only direction preferences the user states are scored;
   no traditional rules ship until a sourced, reviewed pack exists.
+
+### ADR-029 Candidates are ranked by feasibility first, then by a weighted score
+M2 (`engines/generation/scoring.py`) evaluates *candidates*: design documents
+whose rooms use the programme's room ids. It does not generate layouts (M3).
+Each candidate is analysed by the Phase 4 geometry engine, then every
+programme item and rule becomes a **check** with a stable `(ruleId, key)`.
+- **Hard versus soft.** A check whose priority is `mandatory` is a hard
+  constraint, met or not. `strong` and `optional` checks have a satisfaction
+  in [0, 1] and only feed the score. Phase 4 geometry errors, missing brief
+  rooms, attached bathrooms, staircase continuity and anything the user marked
+  mandatory are hard.
+- **Priorities are never changed by scoring.** Programme items keep the
+  priority from the programme (ADR-027). ArchNova's own rules (those with a
+  `defaultPriority`) can be disabled or set to `strong`/`optional` through
+  `ScoringConfig.rules`, but never to `mandatory`. Rules checking the brief
+  or the user's preferences, and the hard-coded mandatory rules, cannot be
+  overridden or disabled: the config refuses them.
+- **Mandatory feasibility dominance.** `feasible` means no hard violation.
+  Ranking is lexicographic: feasible first, then fewer hard violations, then
+  the higher preference score, then the candidate id. Because feasibility
+  comes first in the sort key, no weight or score can lift a candidate with
+  a hard violation above one without it (property-tested with random
+  weights, overrides and input order).
+- **Priority weighting and normalisation.** A criterion's score is the mean
+  of its soft checks' satisfaction, weighted `strongWeight` (default 3) and
+  `optionalWeight` (default 1); `strongWeight >= optionalWeight` is enforced.
+  The preference score (0-100) is the criterion-weighted mean of the criteria
+  that have at least one soft check. A partial `criterionWeights` changes only
+  the criteria it names. With no soft checks or all weights zero the score is
+  100. Satisfactions are rounded to 6 decimals, scores to 2.
+- **Deterministic tie-breaking.** Checks are sorted by `(ruleId, key)`;
+  candidates with equal feasibility, violations and score are ordered by id.
+  Ids must be unique, at most 10 candidates per call. Output is identical for
+  any input order and hash seed.
+- **Explainability.** Every check carries its rule id, key, criterion,
+  priority, source, satisfaction, a plain-language message and the room ids
+  involved. A result lists hard violations, unmet soft checks (worst first),
+  per-criterion scores, all checks, and the rule catalogue with titles and
+  descriptions. A check that cannot be evaluated yet (step-free entrance) is
+  shown with `evaluated: false` and counts neither for nor against.
+- Rule ids are stable (pinned by a test); renaming one is a breaking change.
+
+Revisit when M3 shows the order or weights produce poor choices in practice,
+or when Vastu scoring joins in M6.

@@ -67,13 +67,48 @@ user's own preferences, with no traditional rules shipped.
 | # | Milestone | Status |
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
-| M2 | Relationship and scoring rules registry; hard constraints before soft scores | Not started |
+| M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
 | M3 | Deterministic single-floor layout generator (seeded, bounded attempts, Phase 4 validation) | Not started |
 | M4 | Multiple floors and stair continuity | Not started |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
 | M7 | LLM interface and fake provider: interpret notes, explain plans, propose operations | Not started |
 | M8 | App flow: requirements review, generation progress, candidates, findings, accept | Not started |
+
+### M2 report (2026-12-15)
+- `app/engines/generation/scoring.py`: 25 rules with stable ids, checks with
+  priority and source, hard violations separated from soft scores, criterion
+  and priority weighting, ranking by feasibility first (ADR-029). It scores
+  candidates someone else supplies; it does not generate floor plans. No API
+  endpoint by design; OpenAPI, shared types and the design schema are
+  unchanged.
+- Tests: 27 scoring tests (2 property tests: ranking order on random scores,
+  and no configuration lifting an infeasible real candidate, with random
+  weights, overrides and input order). The import guard now also allows
+  Shapely (pure geometry); network, database and LLM imports stay blocked.
+  Full backend suite: 405 passed, 0 failed (1 known NumPy warning). Ruff,
+  Pyright strict, `api:check`, `schema:check`, `app:check` (50 Jest tests) and
+  the migration test pass. Ranking output was byte-identical under three hash
+  seeds.
+- Review fixes: a partial `criterionWeights` used to set every unnamed
+  criterion to 0 (all scores became 100); a mandatory target area needed an
+  exact float match (now ±0.01 m², like the other area rules); repeated
+  daylight preferences produced duplicate check ids (the key now starts with
+  the preference index); daylight window lookup moved out of the per-room loop.
+- Benchmark (`python -m tests.generation.benchmark`, median of 5, this
+  machine with other projects' containers running; whole-call times varied up
+  to ~1.5× between runs):
+
+  | Case | Rooms | Checks | `rank_candidates` | Scoring only |
+  |---|---|---|---|---|
+  | small: 1 candidate, 2 floors | 12 | 38 | 45–50 ms | 0.5 ms |
+  | medium: 5 candidates, 3 floors | 36 | 92 | 0.51–0.53 s | 11 ms |
+  | large: 10 candidates, 4 floors | 144 | 283 | 3.3–3.7 s | 60–80 ms |
+  | many rooms + 25 relations: 1 candidate | 144 | 283 | 0.33–0.41 s | 5–8 ms |
+  | worst case: 650 bedrooms, no doors | 650 | 697 | 1.5–1.9 s | 16–18 ms |
+
+  Scoring itself is 1–3% of the time; the Phase 4 geometry analysis of each
+  candidate is the rest, and grows linearly with candidates. No target is set.
 
 ### M1 report (2026-12-09)
 - `app/engines/generation` (`preferences.py`, `programme.py`) and

@@ -160,12 +160,14 @@ def test_analysis_is_byte_identical_across_processes_and_hash_seeds() -> None:
     doc = _broken_house()
     outputs: set[str] = set()
     for seed in ("0", "1", "12345"):
-        env = {**os.environ, "PYTHONHASHSEED": seed}
+        # Pin the pipe encoding on both ends: messages contain "m²", and the
+        # locale default (cp1252 on Windows) would otherwise depend on the shell.
+        env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONIOENCODING": "utf-8"}
         proc = subprocess.run(  # noqa: S603 (fixed interpreter and script)
             [sys.executable, "-c", _SUBPROCESS],
             input=json.dumps(doc),
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             cwd=BACKEND,
             env=env,
             check=True,

@@ -322,6 +322,11 @@ corners) ~2 s. There is no rate limiting or deployment-level CPU control yet.
 
 Authenticated, stateless; nothing is saved.
 
+Candidate scoring and ranking (M2, ADR-029) is engine-only for now:
+`rank_candidates` in `app/engines/generation/scoring.py` has **no HTTP
+endpoint**, so OpenAPI and the shared types are unchanged. It is expected to
+be reached through generation runs (M5).
+
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/generation/normalize` | `{requirements, preferences?, floors, site?, constraints?}` | 200 `Programme` |

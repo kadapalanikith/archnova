@@ -1,0 +1,630 @@
+"""Relationship rules, hard constraints, soft scores and ranking."""
+
+import copy
+import json
+import random
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+from app.engines.generation.preferences import Priority
+from app.engines.generation.programme import Programme, Source
+from app.engines.generation.scoring import (
+    DEFAULT_CRITERION_WEIGHTS,
+    MAX_CANDIDATES,
+    SCORING_RULES,
+    CandidateScore,
+    Check,
+    Criterion,
+    ScoringConfig,
+    evaluate_candidate,
+    order_scores,
+    rank_candidates,
+)
+from app.engines.geometry import analyze_design
+from tests.generation.candidates import (
+    BASE_CELLS,
+    Raw,
+    attach_bathroom,
+    candidate,
+    door,
+    house,
+    programme,
+    remove,
+)
+from tests.geometry.builders import find
+
+
+def score(prog: Programme, doc: Raw, config: Raw | None = None) -> CandidateScore:
+    return evaluate_candidate(prog, candidate(doc), ScoringConfig.model_validate(config or {}))
+
+
+def checks(result: CandidateScore, rule_id: str) -> list[Check]:
+    return [c for c in result.checks if c.rule_id == rule_id]
+
+
+def hard_rules(result: CandidateScore) -> set[str]:
+    return {c.rule_id for c in result.hard_violations}
+
+
+def good_house(prog: Programme) -> Raw:
+    return attach_bathroom(house(prog))
+
+
+# --- registry --------------------------------------------------------------------------------
+
+
+def test_rule_ids_are_stable_and_own_rules_are_never_mandatory() -> None:
+    assert set(SCORING_RULES) == {
+        "programme.room_present",
+        "geometry.error",
+        "geometry.warnings",
+        "size.min_width",
+        "size.min_area",
+        "size.max_area",
+        "size.target_area",
+        "placement.level",
+        "relation.attached_bathroom",
+        "relation.staircase_connects_floors",
+        "relation.kitchen_dining",
+        "relation.living_dining",
+        "relation.entrance_living",
+        "relation.utility_kitchen",
+        "relation.parking_road_access",
+        "relation.preference",
+        "privacy.bedroom_entrance",
+        "daylight.exterior_window",
+        "daylight.cross_ventilation",
+        "accessibility.bedroom_on_entrance_floor",
+        "accessibility.door_width",
+        "accessibility.step_free_entrance",
+        "construction.max_area",
+        "circulation.reachable",
+        "utilisation.footprint",
+    }
+    for rule in SCORING_RULES.values():
+        assert rule.default_priority is not Priority.MANDATORY, rule.id
+        assert rule.title and rule.description
+
+
+# --- hard constraints ------------------------------------------------------------------------
+
+
+def test_a_matching_candidate_is_feasible_with_an_explained_score() -> None:
+    prog = programme()
+    result = score(prog, good_house(prog))
+    assert result.feasible and result.hard_violations == [], [
+        c.message for c in result.hard_violations
+    ]
+    assert 0 < result.preference_score <= 100
+    assert {c.criterion for c in result.criteria} >= {Criterion.SIZES, Criterion.RELATIONSHIPS}
+    [attached] = checks(result, "relation.attached_bathroom")
+    assert (
+        attached.met and attached.priority is Priority.MANDATORY and attached.source is Source.BRIEF
+    )
+    assert [c.key for c in checks(result, "relation.staircase_connects_floors")] == ["0-1"]
+    assert all(c.message for c in result.checks)
+    assert result.unmet == sorted(result.unmet, key=lambda c: c.satisfaction)
+
+
+def test_attached_bathroom_without_a_door_is_a_hard_violation() -> None:
+    prog = programme()
+    result = score(prog, house(prog))  # shares a wall, no door
+    assert hard_rules(result) == {"relation.attached_bathroom"} and not result.feasible
+
+
+def test_missing_programme_room_is_a_hard_violation() -> None:
+    prog = programme({"additionalRooms": [{"type": "study"}]})
+    result = score(prog, good_house(prog))
+    assert [(c.rule_id, c.key) for c in result.hard_violations] == [
+        ("programme.room_present", "study-1")
+    ]
+
+
+def test_wrong_room_type_counts_as_missing() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    find(doc, "kitchen-1")["type"] = "store"
+    result = score(prog, doc)
+    assert ("programme.room_present", "kitchen-1") in {
+        (c.rule_id, c.key) for c in result.hard_violations
+    }
+
+
+def test_floors_without_a_staircase_violate_continuity() -> None:
+    prog = programme()
+    result = score(prog, remove(good_house(prog), "L0-stair"))
+    assert "relation.staircase_connects_floors" in hard_rules(result)
+    single = programme(floors=1)
+    assert checks(score(single, good_house(single)), "relation.staircase_connects_floors") == []
+
+
+def test_geometry_errors_are_hard_violations() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    ground = doc["building"]["floors"][0]
+    ground["rooms"].append(
+        {
+            "id": "extra",
+            "name": "Overlap",
+            "type": "store",
+            "boundary": find(doc, "living-1")["boundary"],
+        }
+    )
+    result = score(prog, doc)
+    errors = checks(result, "geometry.error")
+    assert errors and all(not c.met and c.priority is Priority.MANDATORY for c in errors)
+    assert any("room.overlap" in c.message for c in errors)
+
+
+def test_mandatory_preferences_are_hard_and_soft_ones_are_scored() -> None:
+    wanted = {"floors": [{"roomType": "master_bedroom", "levels": [1], "priority": "mandatory"}]}
+    prog = programme(preferences=wanted)
+    result = score(prog, good_house(prog))  # master bedroom is on level 0
+    assert hard_rules(result) == {"placement.level"}
+    soft = programme(preferences={"floors": [{**wanted["floors"][0], "priority": "strong"}]})
+    soft_result = score(soft, good_house(soft))
+    assert soft_result.feasible
+    assert any(c.rule_id == "placement.level" for c in soft_result.unmet)
+    assert next(c for c in soft_result.criteria if c.criterion is Criterion.PLACEMENT).score == 0
+
+
+def test_mandatory_size_and_construction_limits() -> None:
+    prog = programme(
+        preferences={
+            "sizes": [{"roomType": "living", "minAreaM2": 40, "priority": "mandatory"}],
+            "construction": {"maxBuiltUpAreaM2": 20, "priority": "mandatory"},
+        }
+    )
+    result = score(prog, good_house(prog))
+    assert hard_rules(result) == {"size.min_area", "construction.max_area"}
+    living = next(c for c in result.hard_violations if c.rule_id == "size.min_area")
+    assert "minimum 40.00" in living.message and 0 < living.satisfaction < 1
+
+
+# --- relationship rules ----------------------------------------------------------------------
+
+
+def satisfaction(result: CandidateScore, rule_id: str) -> list[float]:
+    return [c.satisfaction for c in checks(result, rule_id)]
+
+
+def test_kitchen_dining_living_and_entrance_relations() -> None:
+    prog = programme()
+    base = score(prog, good_house(prog))
+    # Kitchen (r1-0) and dining (r0-1) are diagonal: not next to each other.
+    assert satisfaction(base, "relation.kitchen_dining") == [0.0]
+    assert satisfaction(base, "relation.living_dining") == [1.0]  # door r0-0 / r0-1
+    assert satisfaction(base, "relation.entrance_living") == [1.0]  # entrance opens into living
+    # Swap kitchen and living: kitchen next to dining, entrance into the kitchen.
+    swapped = attach_bathroom(
+        house(
+            prog,
+            {
+                "L0-r0-0": "kitchen-1",
+                "L0-r1-0": "living-1",
+                "L0-r0-1": "dining-1",
+                "L0-r0-2": "master_bedroom-1",
+                "L0-r1-2": "bathroom-1",
+            },
+        )
+    )
+    other = score(prog, swapped)
+    assert satisfaction(other, "relation.kitchen_dining") == [1.0]
+    assert satisfaction(other, "relation.living_dining") == [0.0]
+    assert satisfaction(other, "relation.entrance_living") == [0.5]  # kitchen opens to living
+
+
+def test_kitchen_holding_the_dining_area_is_not_checked() -> None:
+    prog = programme({"dining": "with_kitchen"})
+    cells = {
+        "L0-r0-0": "living-1",
+        "L0-r1-0": "kitchen-1",
+        "L0-r0-2": "master_bedroom-1",
+        "L0-r1-2": "bathroom-1",
+    }
+    result = score(prog, attach_bathroom(house(prog, cells)))
+    assert checks(result, "relation.kitchen_dining") == []
+
+
+def test_utility_next_to_kitchen_shares_a_wall_only() -> None:
+    prog = programme({"additionalRooms": [{"type": "utility"}]})
+    cells = {
+        "L0-r0-0": "living-1",
+        "L0-r1-0": "kitchen-1",
+        "L0-r0-1": "dining-1",
+        "L0-r0-2": "master_bedroom-1",
+        "L0-r1-2": "bathroom-1",
+        "L1-r1-0": "utility-1",
+    }
+    result = score(prog, attach_bathroom(house(prog, cells)))
+    assert satisfaction(result, "relation.utility_kitchen") == [0.0]  # different floor
+
+
+def test_parking_road_access() -> None:
+    prog = programme({"parking": {"cars": 1}})
+    front = {
+        **{
+            "L0-r0-0": "living-1",
+            "L0-r0-1": "dining-1",
+            "L0-r0-2": "master_bedroom-1",
+            "L0-r1-2": "bathroom-1",
+        },
+        "L0-r1-0": "parking-1",
+        "L1-r1-0": "kitchen-1",
+    }
+    result = score(prog, attach_bathroom(house(prog, front)))
+    assert satisfaction(result, "relation.parking_road_access") == [1.0]
+    rear = {
+        "L0-r0-0": "living-1",
+        "L0-r1-0": "kitchen-1",
+        "L0-r0-1": "dining-1",
+        "L0-r0-2": "master_bedroom-1",
+        "L0-r1-2": "parking-1",
+        "L1-r1-2": "bathroom-1",
+    }
+    result = score(prog, house(prog, rear))
+    assert satisfaction(result, "relation.parking_road_access") == [0.0]
+    assert "relation.attached_bathroom" in hard_rules(result)  # bathroom upstairs, no door
+
+
+def test_bedroom_privacy() -> None:
+    prog = programme()
+    assert satisfaction(score(prog, good_house(prog)), "privacy.bedroom_entrance") == [1.0]
+    exposed = {
+        "L0-r0-0": "living-1",
+        "L0-r1-0": "kitchen-1",
+        "L0-r0-1": "master_bedroom-1",
+        "L0-r0-2": "dining-1",
+        "L0-r1-2": "bathroom-1",
+    }
+    doc = house(prog, exposed)
+    door(
+        doc, "L0-v1", 4000 + 3000 / 2 - 400, "L0-d-att2"
+    )  # bedroom r0-1 / r1-1 (stair) — not the bathroom
+    result = score(prog, doc)
+    [privacy] = checks(result, "privacy.bedroom_entrance")
+    assert (
+        privacy.satisfaction == 0
+        and privacy.priority is Priority.OPTIONAL
+        and privacy.source is Source.DEFAULT
+    )
+    firm = programme(preferences={"privacy": "mandatory"})
+    assert "privacy.bedroom_entrance" in hard_rules(score(firm, house(firm, exposed)))
+
+
+def test_user_relation_preferences() -> None:
+    prefs = {
+        "adjacency": [
+            {
+                "roomType": "kitchen",
+                "otherType": "dining",
+                "relation": "near",
+                "priority": "strong",
+            },
+            {
+                "roomType": "master_bedroom",
+                "otherType": "kitchen",
+                "relation": "apart",
+                "priority": "mandatory",
+            },
+            {
+                "roomType": "living",
+                "otherType": "kitchen",
+                "relation": "connected",
+                "priority": "optional",
+            },
+            {
+                "roomType": "bathroom",
+                "otherType": "master_bedroom",
+                "relation": "adjacent",
+                "priority": "optional",
+            },
+        ]
+    }
+    prog = programme(preferences=prefs)
+    result = score(prog, good_house(prog))
+    by_key = {c.key: c for c in checks(result, "relation.preference")}
+    assert by_key["kitchen|dining|near"].met  # kitchen -> living -> dining
+    assert by_key["master_bedroom|kitchen|apart"].met
+    assert by_key["living|kitchen|connected"].met
+    assert by_key["bathroom|master_bedroom|adjacent"].met
+    assert result.feasible
+    close = programme(
+        preferences={
+            "adjacency": [
+                {
+                    "roomType": "living",
+                    "otherType": "kitchen",
+                    "relation": "apart",
+                    "priority": "mandatory",
+                }
+            ]
+        }
+    )
+    assert "relation.preference" in hard_rules(score(close, good_house(close)))
+
+
+def test_daylight_accessibility_and_unevaluated_checks() -> None:
+    prog = programme(
+        preferences={
+            "daylight": [
+                {
+                    "roomTypes": ["master_bedroom", "kitchen"],
+                    "need": "exterior_window",
+                    "priority": "strong",
+                }
+            ],
+            "accessibility": {
+                "bedroomOnEntranceFloor": True,
+                "minDoorWidthMm": 900,
+                "stepFreeEntrance": True,
+                "priority": "mandatory",
+            },
+        }
+    )
+    result = score(prog, good_house(prog))
+    assert satisfaction(result, "daylight.exterior_window") == [
+        0.5
+    ]  # bedroom (north row) yes, kitchen no
+    assert satisfaction(result, "accessibility.bedroom_on_entrance_floor") == [1.0]
+    assert "accessibility.door_width" in hard_rules(result)  # 800 mm doors
+    [step] = checks(result, "accessibility.step_free_entrance")
+    assert not step.evaluated and step not in result.hard_violations
+
+
+# --- scoring and ranking ---------------------------------------------------------------------
+
+
+def test_better_relationship_scores_higher() -> None:
+    prog = programme()
+    worse = score(prog, good_house(prog))
+    swapped = attach_bathroom(
+        house(
+            prog,
+            {
+                "L0-r0-0": "living-1",
+                "L0-r0-1": "kitchen-1",
+                "L0-r1-0": "dining-1",
+                "L0-r0-2": "master_bedroom-1",
+                "L0-r1-2": "bathroom-1",
+            },
+        )
+    )
+    better = score(prog, swapped)  # kitchen r0-1 is next to living; dining r1-0 opens to living
+    assert (
+        satisfaction(better, "relation.kitchen_dining")
+        == [0.0]
+        == satisfaction(worse, "relation.kitchen_dining")
+    )
+    connected = programme({"dining": "with_living"})
+    joined = attach_bathroom(
+        house(
+            connected,
+            {
+                "L0-r0-0": "living-1",
+                "L0-r1-0": "kitchen-1",
+                "L0-r0-2": "master_bedroom-1",
+                "L0-r1-2": "bathroom-1",
+            },
+        )
+    )
+    with_dining = score(connected, joined)
+    assert satisfaction(with_dining, "relation.kitchen_dining") == [
+        1.0
+    ]  # kitchen opens to living+dining
+
+
+def test_feasible_candidates_always_outrank_infeasible_ones() -> None:
+    prog = programme()
+    feasible = candidate(good_house(prog), "feasible")
+    broken = candidate(house(prog), "broken")  # attached bathroom without a door
+    for config in (
+        {},
+        {"criterionWeights": {"relationships": 0}},
+        {"strongWeight": 100, "optionalWeight": 1},
+    ):
+        ranking = rank_candidates(prog, [broken, feasible], ScoringConfig.model_validate(config))
+        assert [c.candidate_id for c in ranking.candidates] == ["feasible", "broken"]
+        assert [c.rank for c in ranking.candidates] == [1, 2]
+
+
+def _score(cid: str, feasible: bool, violations: int, value: float) -> CandidateScore:
+    violation = Check(
+        rule_id="geometry.error",
+        key="x",
+        criterion=Criterion.GEOMETRY,
+        priority=Priority.MANDATORY,
+        source=Source.PRACTICAL,
+        satisfaction=0,
+        message="x",
+    )
+    return CandidateScore(
+        candidate_id=cid,
+        rank=1,
+        feasible=feasible,
+        hard_violations=[violation] * (0 if feasible else violations),
+        preference_score=value,
+        criteria=[],
+        unmet=[],
+        checks=[],
+    )
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    st.lists(
+        st.tuples(st.booleans(), st.integers(1, 5), st.floats(0, 100, allow_nan=False)),
+        min_size=1,
+        max_size=12,
+    ),
+    st.randoms(use_true_random=False),
+)
+def test_ranking_never_lets_a_score_compensate_for_a_violation(
+    rows: list[tuple[bool, int, float]], rnd: random.Random
+) -> None:
+    scores = [_score(f"c{i:02d}", f, v, s) for i, (f, v, s) in enumerate(rows)]
+    ranked = order_scores(scores)
+    shuffled = scores[:]
+    rnd.shuffle(shuffled)
+    assert [s.candidate_id for s in order_scores(shuffled)] == [s.candidate_id for s in ranked]
+    seen_infeasible = False
+    for s in ranked:
+        if not s.feasible:
+            seen_infeasible = True
+        assert not (seen_infeasible and s.feasible), (
+            "a feasible candidate ranked below an infeasible one"
+        )
+    feasible = [s.preference_score for s in ranked if s.feasible]
+    assert feasible == sorted(feasible, reverse=True)
+    assert [s.rank for s in ranked] == list(range(1, len(ranked) + 1))
+
+
+_OWN_RULES = sorted(r.id for r in SCORING_RULES.values() if r.default_priority is not None)
+_PROG = programme()
+_REAL = [
+    candidate(good_house(_PROG), "feasible"),
+    candidate(house(_PROG), "no-door"),  # attached bathroom has no door
+    candidate(remove(good_house(_PROG), "L0-stair"), "no-stair"),
+    candidate(  # the kitchen's cell stays a corridor
+        attach_bathroom(house(_PROG, {k: v for k, v in BASE_CELLS.items() if v != "kitchen-1"})),
+        "no-kitchen",
+    ),
+]
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    weights=st.dictionaries(st.sampled_from(list(Criterion)), st.floats(0, 100)),
+    optional=st.floats(0.01, 10),
+    extra=st.floats(0, 90),
+    overrides=st.lists(
+        st.tuples(
+            st.sampled_from(_OWN_RULES), st.booleans(), st.sampled_from(["strong", "optional"])
+        ),
+        max_size=5,
+        unique_by=lambda o: o[0],
+    ),
+    rnd=st.randoms(use_true_random=False),
+)
+def test_no_configuration_lifts_an_infeasible_candidate(
+    weights: dict[Criterion, float],
+    optional: float,
+    extra: float,
+    overrides: list[tuple[str, bool, str]],
+    rnd: random.Random,
+) -> None:
+    config = ScoringConfig.model_validate(
+        {
+            "criterionWeights": {k.value: v for k, v in weights.items()},
+            "optionalWeight": optional,
+            "strongWeight": optional + extra,
+            "rules": [{"ruleId": r, "enabled": e, "priority": p} for r, e, p in overrides],
+        }
+    )
+    shuffled = _REAL[:]
+    rnd.shuffle(shuffled)
+    ranking = rank_candidates(_PROG, shuffled, config)
+    assert ranking == rank_candidates(_PROG, _REAL, config)
+    assert ranking.candidates[0].candidate_id == "feasible" and ranking.candidates[0].feasible
+    assert not any(c.feasible for c in ranking.candidates[1:])
+
+
+def test_ranking_is_deterministic_and_order_independent() -> None:
+    prog = programme()
+    a = candidate(good_house(prog), "a")
+    b = candidate(house(prog), "b")
+    first = rank_candidates(prog, [a, b]).model_dump_json()
+    assert rank_candidates(prog, [b, a]).model_dump_json() == first
+    assert json.loads(first)["rules"][0]["id"] == "programme.room_present"
+
+
+def test_identical_candidates_tie_break_by_id() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    ranking = rank_candidates(prog, [candidate(copy.deepcopy(doc), "z"), candidate(doc, "a")])
+    assert [c.candidate_id for c in ranking.candidates] == ["a", "z"]
+    assert ranking.candidates[0].preference_score == ranking.candidates[1].preference_score
+
+
+def test_candidate_limits() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    with pytest.raises(ValueError, match="unique"):
+        rank_candidates(prog, [candidate(doc, "a"), candidate(doc, "a")])
+    with pytest.raises(ValueError, match=f"at most {MAX_CANDIDATES}"):
+        rank_candidates(prog, [candidate(doc, f"c{i}") for i in range(MAX_CANDIDATES + 1)])
+
+
+# --- configuration ---------------------------------------------------------------------------
+
+
+def test_overrides_change_only_archnova_rules() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    off = score(prog, doc, {"rules": [{"ruleId": "relation.kitchen_dining", "enabled": False}]})
+    assert checks(off, "relation.kitchen_dining") == []
+    softer = score(
+        prog, doc, {"rules": [{"ruleId": "relation.kitchen_dining", "priority": "optional"}]}
+    )
+    assert checks(softer, "relation.kitchen_dining")[0].priority is Priority.OPTIONAL
+    for bad, match in (
+        ({"ruleId": "relation.kitchen_dining", "priority": "mandatory"}, "not mandatory"),
+        ({"ruleId": "relation.attached_bathroom", "enabled": False}, "checks the programme"),
+        ({"ruleId": "no.such", "enabled": False}, "unknown rule"),
+    ):
+        with pytest.raises(ValidationError, match=match):
+            ScoringConfig.model_validate({"rules": [bad]})
+    with pytest.raises(ValidationError, match="at least optionalWeight"):
+        ScoringConfig.model_validate({"strongWeight": 1, "optionalWeight": 2})
+
+
+def test_criterion_weights_shift_the_score_but_not_feasibility() -> None:
+    prog = programme()
+    doc = good_house(prog)
+    plain = score(prog, doc)
+    zero = {c.value: 0 for c in Criterion}
+    only_relations = score(prog, doc, {"criterionWeights": {**zero, "relationships": 1}})
+    relations = next(c for c in only_relations.criteria if c.criterion is Criterion.RELATIONSHIPS)
+    assert only_relations.preference_score == relations.score
+    assert only_relations.feasible == plain.feasible
+    # A partial dict changes only the criteria it names; the rest keep their defaults.
+    weights = ScoringConfig.model_validate({"criterionWeights": {"relationships": 0}})
+    assert weights.criterion_weights[Criterion.RELATIONSHIPS] == 0
+    assert weights.criterion_weights[Criterion.SIZES] == DEFAULT_CRITERION_WEIGHTS[Criterion.SIZES]
+    without = score(prog, doc, {"criterionWeights": {"relationships": 0}})
+    assert without.preference_score != 100.0
+
+
+def test_mandatory_target_area_is_met_within_tolerance() -> None:
+    prog = programme()
+    analysis = analyze_design(candidate(good_house(prog)).design)
+    [living] = [r for f in analysis.floors for r in f.rooms if r.id == "living-1"]
+    actual = living.clear.area_m2
+    for offset, feasible in ((0.004, True), (-0.004, True), (0.5, False)):
+        target = {"roomType": "living", "targetAreaM2": actual + offset, "priority": "mandatory"}
+        firm = programme(preferences={"sizes": [target]})
+        result = score(firm, good_house(firm))
+        assert ("size.target_area" not in hard_rules(result)) is feasible, offset
+
+
+def test_repeated_daylight_preferences_keep_check_ids_unique() -> None:
+    need = {"roomTypes": ["kitchen", "master_bedroom"], "need": "exterior_window"}
+    prog = programme(
+        preferences={
+            "daylight": [
+                {**need, "priority": "strong"},
+                {**need, "roomTypes": ["master_bedroom", "kitchen"], "priority": "mandatory"},
+            ]
+        }
+    )
+    result = score(prog, good_house(prog))
+    ids = [(c.rule_id, c.key) for c in result.checks]
+    assert len(ids) == len(set(ids))
+    assert [c.key for c in checks(result, "daylight.exterior_window")] == [
+        "0|kitchen|master_bedroom",
+        "1|kitchen|master_bedroom",
+    ]
+    assert "daylight.exterior_window" in hard_rules(result)  # kitchen has no window

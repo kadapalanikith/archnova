@@ -7,6 +7,7 @@
 python -m pytest            # unit, API, database, migration and geometry tests
 python -m pytest tests/geometry   # geometry engine only (no database needed)
 python -m tests.geometry.benchmark  # geometry timings (median ms); not part of pytest
+python -m tests.generation.benchmark  # candidate scoring timings (median ms); not part of pytest
 python -m ruff check . && python -m ruff format --check .
 
 # From the repo root
@@ -83,7 +84,7 @@ Application commits become savepoint releases inside that transaction. Point
 the tests at another server with `ARCHNOVA_TEST_DATABASE_URL`. If Postgres is
 unreachable, the run stops with a message instead of failing test by test.
 
-## Backend and schema suites: 378 backend tests + 5 Node tests
+## Backend and schema suites: 405 backend tests + 5 Node tests
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -109,7 +110,8 @@ unreachable, the run stops with a message instead of failing test by test.
 | `test_migrations.py` | 1 | upgrade → downgrade → upgrade on an empty database; models and migration have no drift |
 | `test_health.py`, `test_config.py` | 5 + 7 | liveness/readiness, docs off in production, CORS, secret and URL requirements |
 | `test_contact_api.py` | 4 | message stored with normalised email and user agent, default topic, honeypot accepted but not stored, validation |
-| `generation/test_programme.py` | 30 | brief → rooms (ids, names, attached bathrooms, dining arrangements, parking); programme satisfies the geometry engine's brief check (property); defaults optional and replaced per kind; preferences never made mandatory (property); duplicates refused; every conflict code; buildable capacity from Phase 4; Vastu only when enabled; determinism; no I/O imports |
+| `generation/test_programme.py` | 30 | brief → rooms (ids, names, attached bathrooms, dining arrangements, parking); programme satisfies the geometry engine's brief check (property); defaults optional and replaced per kind; preferences never made mandatory (property); duplicates refused; every conflict code; buildable capacity from Phase 4; Vastu only when enabled; determinism; no I/O imports (Shapely allowed; network, database and LLM blocked) |
+| `generation/test_scoring.py` | 27 | rule ids pinned and own rules never mandatory; each hard constraint (missing or wrong-type room, attached bathroom, staircase, geometry errors, mandatory sizes, placements, construction, relations, privacy, accessibility); every relationship rule incl. cross-floor; mandatory target tolerance; unique check ids for repeated daylight preferences; unevaluated checks; overrides limited to ArchNova rules; partial criterion weights merged; ranking deterministic, order-independent and tie-broken by id; properties: no score lifts an infeasible candidate (random scores; real candidates with random weights, overrides and order) |
 | `test_generation_api.py` | 4 | `POST /generation/normalize`: programme shape, determinism, conflicts as 200 with `feasible: false`, 422 for invalid input, 401 |
 | `packages/design-schema/test/schema.test.mjs` | 5 | JSON Schema accepts fixtures and rejects malformed documents |
 
