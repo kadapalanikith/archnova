@@ -12,14 +12,17 @@ from app.engines.generation import normalize_requirements
 from app.engines.generation.layout.arrangement import Arrangement
 from app.engines.generation.layout.diversity import distance, fingerprint
 from app.engines.generation.layout.gate import GATE_RULES, check_quality
+from app.engines.generation.layout.measure import clear_outline, stated_width
 from app.engines.generation.layout.models import LayoutReason
-from app.engines.generation.layout.sizing import RoomDemand, SizeReport
+from app.engines.generation.layout.sizing import RoomDemand, SizeReport, corridor, report_sizes
 from app.engines.generation.layout.slicing import Box, Leaf, SlicedPlan, column, row
+from app.engines.generation.programme import Source
 from app.engines.generation.scoring import Candidate, evaluate_candidate
 from app.engines.geometry import analyze_design
 from app.schemas.design.models import BuildingDefaults, DesignDocument, RoomType
 from tests.generation.arrangements import (
     build,
+    entrance,
     house,
     house_with_parking,
     make_request,
@@ -194,6 +197,30 @@ def test_a_corridor_that_is_too_narrow_blocks_the_way() -> None:
     assert [r.code for r in judge(build(house()), small, narrow)] == [
         "gate.size_unusable", "gate.circulation_blocked",
     ]  # fmt: skip
+
+
+@pytest.mark.parametrize(("width", "passes"), [(1200, True), (1015, True), (1000, False)])
+def test_a_corridor_beside_open_parking_keeps_its_real_width(width: int, passes: bool) -> None:
+    """The thick wall of the parking reaches 60 mm past the corridor's end: a step that
+    must not count. 115 mm of walls leave 900 mm clear of 1,015."""
+    doc: Raw = {
+        "rooms": [
+            room("living-1", "Living room", "living", 0, 0, 5000, 5600),
+            room("parking-1", "Parking", "parking", 5000, 0, 3500, 5600),
+            room("master_bedroom-1", "Bedroom", "master_bedroom", 0, 5600, 5060 - width, 4000),
+            room("gen-corridor-L0-1", "Corridor", "corridor", 5060 - width, 5600, width, 4000),
+            room("study-1", "Study", "study", 5060, 5600, 3440, 4000),
+        ],
+        "openings": [entrance("living-1", offsetMm=300)],
+    }
+    design = build(doc)
+    analysis = analyze_design(design)
+    shape = next(r for r in analysis.floors[0].rooms if r.id == "gen-corridor-L0-1")
+    assert len(clear_outline(shape)) > 4  # the step is there
+    report = report_sizes([corridor("gen-corridor-L0-1")], analysis)
+    assert (report.failures == []) is passes
+    assert stated_width(shape, Source.DEFAULT, None) == pytest.approx(width - 115, abs=1)
+    assert ("gate.circulation_blocked" not in rules(design, *report.failures)) is passes
 
 
 def test_phase_4_errors_and_mandatory_misses_are_passed_on() -> None:

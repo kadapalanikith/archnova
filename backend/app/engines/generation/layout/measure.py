@@ -25,6 +25,8 @@ from app.engines.geometry.tolerance import LENGTH_EPS_MM, round_length
 # Without a grid, GEOS can lose the whole answer when edges nearly coincide.
 _GRID_MM = 1e-3
 _MAX_LISTED_CORNERS = 16
+# An end this shallow holds nothing one must walk to: a step where a wall gets thicker.
+_NICHE_MM = 150
 
 
 def rectangle_fits(outline: Sequence[XY], width_mm: float, depth_mm: float) -> bool:
@@ -83,7 +85,7 @@ def stated_width(room: RoomGeometry, source: Source, depth_mm: float | None) -> 
 
     * The user gives a width and no depth, so either side of the room may provide it.
     * ArchNova's own widths go with the documented depth of the room type. Corridors
-      have none: their narrowest part counts.
+      have none: the narrowest part of the way through counts.
     * A vehicle bay needs its width across the shorter side.
     """
     outline = clear_outline(room)
@@ -116,6 +118,8 @@ def widest(outline: Sequence[XY], depth_mm: float) -> float:
 
 
 def narrowest(outline: Sequence[XY]) -> float:
+    """The widest anyone can be and still walk to every part of the corridor. A pinch on
+    the way counts however short it is; a shallow niche at an end does not."""
     known = _rectangles(outline)
     if known is not None and len(outline) == 4:
         return known[0][0]
@@ -156,10 +160,14 @@ def _lines(values: Iterable[float]) -> list[float]:
 
 
 def _this_wide_everywhere(outline: Sequence[XY], width: float) -> bool:
-    """Shrinking by half the width and growing back loses every narrower part."""
+    """Shrinking by half the width loses every narrower part, and splits the room at a
+    pinch. One piece, grown back, must reach everything but shallow niches."""
     room, reach = Polygon(outline), max(width / 2 - LENGTH_EPS_MM, 0)
-    kept = room.buffer(-reach, join_style="mitre").buffer(reach + LENGTH_EPS_MM, join_style="mitre")
-    return room.difference(kept, grid_size=_GRID_MM).is_empty
+    for piece in shapely.get_parts(room.buffer(-reach, join_style="mitre")):
+        reached = piece.buffer(reach + _NICHE_MM, join_style="mitre")
+        if room.difference(reached, grid_size=_GRID_MM).is_empty:
+            return True
+    return False
 
 
 def _largest(outline: Sequence[XY], ok: Callable[[float], bool]) -> float:

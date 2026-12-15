@@ -90,6 +90,17 @@ user's own preferences, with no traditional rules shipped.
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
 
+### Corridor-width correction (2026-12-15)
+- A step of a few centimetres in a corridor's end wall, where a thicker wall starts,
+  made the corridor count as too narrow. The width is now the widest anyone can be
+  and still walk to every part, ignoring end niches up to 150 mm deep. Stage 3's
+  report, the gate and M2 share the function (`layout/measure.py`). The 900 mm
+  minimum is unchanged. Generator version 0.3.1.
+- The old measure also overlooked some very short pinches. These now count.
+- Compared with an independent grid walker on 1,500 random corridors (not in the
+  suite): no differences.
+- Verified: 633 backend tests and 50 app tests pass; all static checks are clean.
+
 ### M3 Stage 4 report (2026-12-15)
 - `generate_layouts` (`layout/engine.py`) goes from a brief and a plot to ranked
   designs, with `search.py`, `slicing.py`, `fittings.py`, `gate.py` and `diversity.py`.

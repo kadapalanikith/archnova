@@ -219,6 +219,36 @@ def test_a_corridor_is_as_wide_as_its_narrowest_part() -> None:
     assert narrowest(neck) == pytest.approx(600, abs=1)
 
 
+def stepped(width: int, length: int, step: int, deep: int, at: int = 0) -> list[XY]:
+    """A corridor with a block ``step`` wide and ``deep`` long standing on its left side,
+    ``at`` from the front end."""
+    front: list[XY] = [(step, at), (0, at), (0, 0)] if at else [(step, 0)]
+    rear: list[XY] = [(width, 0), (width, length), (0, length)]
+    return [*front, *rear, (0, at + deep), (step, at + deep)]
+
+
+@pytest.mark.parametrize("width", [900, 1165])
+@pytest.mark.parametrize("turn", [0, 90, 33])
+def test_a_small_step_in_the_end_wall_does_not_narrow_a_corridor(width: int, turn: float) -> None:
+    for step in (60, width // 2, width - 60):  # thicker wall over part of the end
+        outline = pg.rotate(stepped(width, 6000, step, 58), turn)
+        assert narrowest(outline) == pytest.approx(width, abs=1)
+
+
+@pytest.mark.parametrize(
+    ("deep", "at"),
+    [(3000, 1500), (58, 3000), (58, 1000), (400, 0)],
+    ids=["long narrow stretch", "thin pinch on the way", "pinch near the end", "deep end"],
+)
+def test_a_step_that_narrows_the_way_still_counts(deep: int, at: int) -> None:
+    assert narrowest(stepped(1000, 6000, 200, deep, at)) == pytest.approx(800, abs=1)
+
+
+def test_an_undersized_corridor_is_undersized_with_or_without_a_step() -> None:
+    assert narrowest(corners(rect(0, 0, 850, 6000))) == 850
+    assert narrowest(stepped(850, 6000, 300, 58)) == pytest.approx(850, abs=1)
+
+
 _MM = st.integers(800, 6000)
 
 

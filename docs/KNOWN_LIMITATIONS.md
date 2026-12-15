@@ -191,8 +191,9 @@ Current as of Phase 4 (2026-12-08).
   bathroom behind another may have no window, some bedrooms are long and narrow
   (up to 2.5 to 1), and doors may swing into each other. The main entrance is on the
   front, left or right, never the rear.
-- **A corridor whose end wall has a small step** can be refused as too narrow. The
-  width measure counts the shallow niche beside the step. It errs on the safe side.
+- **Corridor width** ignores end niches up to 150 mm deep, such as the step where a
+  wall gets thicker. A pinch on the way counts however short it is, and so does a
+  deeper narrow end.
 - **Area limits** use the outline of the house, including steps in it, so a limit
   can leave a little area unused.
 - **Sizing may miss a layout** whose workable depth lies in a range narrower than an

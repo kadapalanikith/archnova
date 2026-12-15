@@ -507,7 +507,7 @@ past a mandatory size. No random placement, and no LLM.
   - The rectangle that must fit is ArchNova's width by the functional depth. A width
     from the user is asked for on one side, separately. A minimum width never
     implies a depth of its own. Where no depth is known (corridors), the narrowest
-    part counts.
+    part of the way through counts, but not a niche of up to 150 mm at an end.
 - **Failure is not proof.** `proven_infeasible` needs a reason that rules out
   every layout. An exhausted search or budget says in the result that it
   proves nothing; the result model refuses any other combination.
