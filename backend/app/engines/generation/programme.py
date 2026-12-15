@@ -13,7 +13,7 @@ from collections import Counter
 from enum import StrEnum
 from typing import Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, computed_field, model_validator
 
 from app.engines.generation.preferences import (
     AccessibilityPreference,
@@ -37,7 +37,7 @@ from app.schemas.requirements import (
     StaircaseKind,
 )
 
-GENERATOR_VERSION = "0.1.0"
+GENERATOR_VERSION = "0.2.0"
 
 
 class Source(StrEnum):
@@ -54,14 +54,26 @@ class SizeKind(StrEnum):
     MAX_AREA_M2 = "max_area_m2"
 
 
+class CombinedType(StrEnum):
+    """Rooms planned with a dining area inside. Only the programme knows them: in a
+    design, and for preferences, they are still a living room and a kitchen."""
+
+    LIVING_WITH_DINING = "living_with_dining"
+    KITCHEN_WITH_DINING = "kitchen_with_dining"
+
+
+PlanningType = RoomType | CombinedType
+
 # ArchNova planning defaults (min width mm, min area m², target area m²): the
 # generator's starting sizes when the user gives none. They are not building
 # regulations or validation rules (ADR-023), are always `optional`, and are
 # replaced by any size the user states.
-PLANNING_DEFAULTS: dict[RoomType, tuple[float, float, float]] = {
+PLANNING_DEFAULTS: dict[PlanningType, tuple[float, float, float]] = {
     RoomType.LIVING: (3600, 14.0, 18.0),
+    CombinedType.LIVING_WITH_DINING: (3600, 18.0, 24.0),
     RoomType.DINING: (3000, 9.0, 11.0),
     RoomType.KITCHEN: (2400, 7.0, 9.0),
+    CombinedType.KITCHEN_WITH_DINING: (2700, 12.0, 15.0),
     RoomType.MASTER_BEDROOM: (3300, 12.0, 15.0),
     RoomType.BEDROOM: (3000, 9.5, 12.0),
     RoomType.GUEST_BEDROOM: (3000, 9.5, 11.0),
@@ -121,6 +133,15 @@ class ProgrammeRoom(EngineModel):
     includes_dining: bool = False
     sizes: list[SizeTarget]
     placements: list[LevelPlacement]
+
+    @computed_field(description="What the room is sized as: its type, or a combined type.")
+    @property
+    def planning_type(self) -> PlanningType:
+        if self.includes_dining and self.type is RoomType.LIVING:
+            return CombinedType.LIVING_WITH_DINING
+        if self.includes_dining and self.type is RoomType.KITCHEN:
+            return CombinedType.KITCHEN_WITH_DINING
+        return self.type
 
 
 class StaircaseNeed(EngineModel):
@@ -405,7 +426,7 @@ def _apply_sizes(rooms: list[ProgrammeRoom], prefs: DesignPreferences, issues: _
                     )
                 )
                 stated.add(kind)
-        defaults = PLANNING_DEFAULTS.get(room.type)
+        defaults = PLANNING_DEFAULTS.get(room.planning_type)
         if defaults is not None:
             width, min_area, target = defaults
             for kind, value in (

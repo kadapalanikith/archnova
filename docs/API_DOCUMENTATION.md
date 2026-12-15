@@ -357,6 +357,8 @@ The `Programme` response contains:
   - a stable `id` (e.g. `bedroom-2`)
   - `type`, `name`, `priority` and `source`
   - `attachedTo` (for an attached bathroom)
+  - `planningType`: `type`, or `living_with_dining` / `kitchen_with_dining`, which have
+    larger default sizes. Size preferences still name `living` and `kitchen`
   - `kitchenStyle` and `includesDining`
   - `sizes[]` (`{kind, value, priority, source}`)
   - `placements[]` (`{levels, priority, source}`)

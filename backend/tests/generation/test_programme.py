@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from app.engines.generation import (
     PLANNING_DEFAULTS,
+    CombinedType,
     NormalizeRequest,
     Priority,
     Programme,
@@ -117,6 +118,41 @@ def test_dining_arrangement(
     assert room(p, "living-1").includes_dining is living_dining
     kitchen = room(p, "kitchen-1")
     assert kitchen.includes_dining is kitchen_dining and kitchen.kitchen_style == "open"
+
+
+@pytest.mark.parametrize(
+    ("dining", "room_id", "combined", "sizes"),
+    [
+        ("with_living", "living-1", CombinedType.LIVING_WITH_DINING, (3600, 18, 24)),
+        ("with_kitchen", "kitchen-1", CombinedType.KITCHEN_WITH_DINING, (2700, 12, 15)),
+    ],
+)
+def test_a_room_with_a_dining_area_is_planned_larger(
+    dining: str, room_id: str, combined: CombinedType, sizes: tuple[float, float, float]
+) -> None:
+    p = normalize({"dining": dining, "livingRooms": 2, "kitchen": {"count": 2}})
+    r = room(p, room_id)
+    assert r.planning_type is combined
+    assert tuple(t.value for t in r.sizes) == sizes
+    # Everything else is sized as before, and in a design it is still the plain type.
+    assert r.type in (RoomType.LIVING, RoomType.KITCHEN)
+    for other in p.rooms:
+        if other.id != room_id and other.type in PLANNING_DEFAULTS:
+            assert other.planning_type is other.type
+            assert tuple(t.value for t in other.sizes) == PLANNING_DEFAULTS[other.type]
+
+
+def test_a_living_size_still_applies_when_it_holds_the_dining_area() -> None:
+    p = normalize(
+        {"dining": "with_living"},
+        {"sizes": [{"roomType": "living", "targetAreaM2": 20, "priority": "mandatory"}]},
+    )
+    target = next(t for t in room(p, "living-1").sizes if t.kind is SizeKind.TARGET_AREA_M2)
+    assert (target.value, target.priority, target.source) == (
+        20,
+        Priority.MANDATORY,
+        Source.PREFERENCE,
+    )
 
 
 def test_parking_is_sized_for_the_vehicles_and_kept_at_ground_level() -> None:

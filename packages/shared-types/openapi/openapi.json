@@ -740,6 +740,15 @@
         "title": "CirculationSummary",
         "type": "object"
       },
+      "CombinedType": {
+        "description": "Rooms planned with a dining area inside. Only the programme knows them: in a\ndesign, and for preferences, they are still a living room and a kitchen.",
+        "enum": [
+          "living_with_dining",
+          "kitchen_with_dining"
+        ],
+        "title": "CombinedType",
+        "type": "string"
+      },
       "ConnectionKind": {
         "enum": [
           "door",
@@ -3155,6 +3164,19 @@
             "title": "Placements",
             "type": "array"
           },
+          "planningType": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomType"
+              },
+              {
+                "$ref": "#/components/schemas/CombinedType"
+              }
+            ],
+            "description": "What the room is sized as: its type, or a combined type.",
+            "readOnly": true,
+            "title": "Planningtype"
+          },
           "priority": {
             "$ref": "#/components/schemas/Priority",
             "description": "Rooms from the brief are mandatory."
@@ -3180,7 +3202,8 @@
           "priority",
           "source",
           "sizes",
-          "placements"
+          "placements",
+          "planningType"
         ],
         "title": "ProgrammeRoom",
         "type": "object"

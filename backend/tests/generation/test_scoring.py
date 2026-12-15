@@ -219,6 +219,20 @@ def test_kitchen_dining_living_and_entrance_relations() -> None:
     assert satisfaction(other, "relation.entrance_living") == [0.5]  # kitchen opens to living
 
 
+def test_combined_dining_rooms_are_scored_against_their_own_sizes() -> None:
+    for dining, room_id, target in (
+        ("with_living", "living-1", 24),
+        ("with_kitchen", "kitchen-1", 15),
+    ):
+        prog = programme({"dining": dining})
+        cells = {c: r for c, r in BASE_CELLS.items() if r != "dining-1"}
+        result = score(prog, house(prog, cells))
+        [present] = [c for c in checks(result, "programme.room_present") if c.key == room_id]
+        assert present.met  # still a plain living room or kitchen in the design
+        [size] = [c for c in checks(result, "size.target_area") if c.room_ids == [room_id]]
+        assert f"target {target}.00" in size.message
+
+
 def test_kitchen_holding_the_dining_area_is_not_checked() -> None:
     prog = programme({"dining": "with_kitchen"})
     cells = {

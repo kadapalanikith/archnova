@@ -389,6 +389,11 @@ in it carries a **priority** (`mandatory`, `strong`, `optional`) and a
   preferences for the same room type (or the same pair and relation) are
   refused at validation, so there is nothing to choose between.
 - Preferences address room types, not individual rooms.
+- A living room or kitchen that holds the dining area has its own larger default
+  sizes (`planningType`: `living_with_dining`, `kitchen_with_dining`). These types
+  exist only in the programme. In a design, in Phase 4's room counts and in
+  preferences the room is still `living` or `kitchen`, so saved designs and
+  existing preferences keep working and the design schema stays at 1.0.0.
 - The engine is pure like the geometry engine and reuses it for the buildable
   area; a test restricts its imports.
 

@@ -884,6 +884,13 @@ export type components = {
             unreachableRoomIds: string[];
         };
         /**
+         * CombinedType
+         * @description Rooms planned with a dining area inside. Only the programme knows them: in a
+         *     design, and for preferences, they are still a living room and a kitchen.
+         * @enum {string}
+         */
+        CombinedType: "living_with_dining" | "kitchen_with_dining";
+        /**
          * ConnectionKind
          * @enum {string}
          */
@@ -1766,6 +1773,11 @@ export type components = {
             name: string;
             /** Placements */
             placements: components["schemas"]["LevelPlacement"][];
+            /**
+             * Planningtype
+             * @description What the room is sized as: its type, or a combined type.
+             */
+            readonly planningType: components["schemas"]["RoomType"] | components["schemas"]["CombinedType"];
             /** @description Rooms from the brief are mandatory. */
             priority: components["schemas"]["Priority"];
             /** Sizes */
