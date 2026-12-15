@@ -177,7 +177,7 @@ Current as of Phase 4 (2026-12-08).
 ## Floor-plan generation (Phase 5, in progress)
 
 - **Only requirements normalisation (M1), candidate scoring (M2) and the
-  groundwork of the generator (M3 Stages 1-2) exist.**
+  groundwork of the generator (M3 Stages 1-3) exist.**
   No layouts are generated yet, and the app does not show the programme.
   Scoring has no API endpoint; it ranks designs that something else supplies.
 - **Scoring needs programme room ids.** A candidate's rooms must use the
@@ -191,6 +191,14 @@ Current as of Phase 4 (2026-12-08).
   gardens are open towards the outside, with no columns or roof edge. Door swings
   are not checked against each other or against furniture.
   `maxRoomCorners` is not enforced yet.
+- **Functional minimum sizes are ArchNova heuristics**, not building-code
+  requirements, and no architect has confirmed them. Kitchen, pooja and custom
+  room are the least certain. Meeting them is not compliance with anything.
+- Room sizing (M3 Stage 3) is not connected to a search or an endpoint yet.
+- Size preferences name `living` or `kitchen` even when the room holds the dining
+  area; there is no separate preference for the combined room.
+- M2 measures a room's width on its bounding box. The generator's own check is
+  stricter for irregular rooms, and tries rectangles only along the room's sides.
 - A courtyard or light shaft is simply a space with no room in it; nothing yet
   checks that it is large enough or drained.
 - **Non-slicing layouts will not be supported** (ADR-030), so a failed search is

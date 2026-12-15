@@ -276,14 +276,22 @@ def test_relaxations_report_how_much_and_stop_at_the_functional_minimum() -> Non
     base: Raw = {
         "roomId": "bedroom-2",
         "kind": "min_area_m2",
-        "default": 9.5,
-        "functionalMinimum": 8.0,
+        "source": "archnova_default",
+        "priority": "optional",
+        "original": 9.5,
+        "lowestAllowed": 8.0,
+        "reason": "not_enough_space",
     }
-    relaxed = SizeRelaxation.model_validate({**base, "used": 8.55})
+    relaxed = SizeRelaxation.model_validate({**base, "final": 8.55})
     assert relaxed.reduction_percent == 10.0
-    SizeRelaxation.model_validate({**base, "used": 8.0})
-    for used in (7.9, 9.5, 10):
+    SizeRelaxation.model_validate({**base, "final": 8.0})
+    for final in (7.9, 9.5, 10):
         with pytest.raises(ValidationError):
-            SizeRelaxation.model_validate({**base, "used": used})
-    with pytest.raises(ValidationError):  # a maximum is never an ArchNova default
-        SizeRelaxation.model_validate({**base, "kind": "max_area_m2", "used": 9})
+            SizeRelaxation.model_validate({**base, "final": final})
+    with pytest.raises(ValidationError, match="never relaxed"):
+        SizeRelaxation.model_validate({**base, "final": 9, "priority": "mandatory"})
+    # A maximum gives way upwards, and only upwards.
+    maximum: Raw = {**base, "kind": "max_area_m2", "source": "preference", "lowestAllowed": None}
+    assert SizeRelaxation.model_validate({**maximum, "final": 11.4}).reduction_percent == -20.0
+    with pytest.raises(ValidationError, match="maximum"):
+        SizeRelaxation.model_validate({**maximum, "final": 9})

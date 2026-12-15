@@ -1,7 +1,7 @@
 # ArchNova — Architecture
 
 Status: **Phases 0–4 built** (foundation, website, backend, app, geometry
-engine); **Phase 5 in progress** (M1, M2 and M3 Stages 1-2 built; nothing generates layouts yet). Sections marked *planned* describe intended design that has not been
+engine); **Phase 5 in progress** (M1, M2 and M3 Stages 1-3 built; nothing generates layouts yet). Sections marked *planned* describe intended design that has not been
 built yet. See `DEVELOPMENT_PROGRESS.md` for status.
 
 ## 1. System overview
@@ -97,10 +97,11 @@ Built so far (M1, M2): `app/engines/generation` turns the brief
 (`BuildingRequirements`), structured `DesignPreferences`, the floors and the
 optional site into a `Programme` (`POST /generation/normalize`, ADR-027).
 M2 (`scoring.py`, ADR-029) evaluates and ranks candidate designs against that
-programme; it has no endpoint and generates nothing. M3 Stages 1 and 2
+programme; it has no endpoint and generates nothing. M3 Stages 1 to 3
 (`generation/layout`, ADR-030) have the generator's request, result and limit
-models, the working envelope of rectangular buildable areas, and `realise`,
-which turns an arrangement someone else decided into a design document. The remaining
+models, the working envelope of rectangular buildable areas,
+room sizing, and `realise`, which turns an arrangement someone else decided into
+a design document. The remaining
 milestones are listed in `DEVELOPMENT_PROGRESS.md`: the rest of the
 generator, generation jobs and candidate acceptance, the Vastu layer, the LLM
 interface and the app flow.
@@ -487,6 +488,21 @@ past a mandatory size. No random placement, and no LLM.
   already lower the score of a relaxed room. Functional minimums are ArchNova
   planning values, not building-code requirements; the table comes with sizing
   (Stage 3).
+- **Sizing** (Stage 3). The functional minimums live in one place,
+  `layout/minimums.py`, with the assumption behind each and a flag on the least
+  certain (kitchen, pooja, custom rooms). `relax` asks a search for a layout at
+  full sizes, then in fixed steps: default targets fall to the default minimums,
+  those shrink in four equal steps to the functional minimums, then the user's
+  optional sizes do the same, then their strong ones. Once something fits, each
+  size is put back as far as it will go. Mandatory sizes never change.
+  - A size the user states below a functional minimum is kept and reported as a
+    warning, separately from sizes ArchNova relaxed.
+  - `report_sizes` compares the request with what Phase 4 measured, so it gives
+    final dimensions as built, with source, priority, reason and reduction.
+  - The rectangle that must fit is the stated width by the functional depth. A
+    minimum width never implies a depth of its own. Where no depth is known
+    (corridors), the narrowest part counts. M2 still takes the shorter side of
+    the bounding box as the width; its rules are unchanged.
 - **Failure is not proof.** `proven_infeasible` needs a reason that rules out
   every layout. An exhausted search or budget says in the result that it
   proves nothing; the result model refuses any other combination.

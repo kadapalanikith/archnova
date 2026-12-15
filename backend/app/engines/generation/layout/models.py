@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal, Self
+from typing import Self
 
 from pydantic import Field, computed_field, model_validator
 
-from app.engines.generation.programme import NormalizeRequest, SizeKind
+from app.engines.generation.preferences import Priority
+from app.engines.generation.programme import NormalizeRequest, SizeKind, Source
 from app.engines.generation.scoring import MAX_CANDIDATES, CandidateScore, ScoringConfig
 from app.engines.geometry.issues import EngineModel
 from app.schemas.design.models import BuildingDefaults, DesignDocument
@@ -51,34 +52,64 @@ class LayoutRequest(EngineModel):
         return self
 
 
+class RelaxationReason(StrEnum):
+    NOT_ENOUGH_SPACE = "not_enough_space"  # the rooms did not fit at their full sizes
+    YOUR_SIZE_FIRST = "your_size_first"  # it made way for another size the user stated
+    NEEDED_SPACE = "needed_space"  # a maximum gave way to what the room must hold
+
+
 class SizeRelaxation(EngineModel):
-    """An ArchNova default size that had to give way. Sizes the user states are
-    never relaxed, and no size goes below its functional minimum."""
+    """A size that gave way: an ArchNova default, or one the user did not mark
+    mandatory. ``source`` and ``priority`` tell them apart."""
 
     room_id: str
-    kind: Literal[SizeKind.MIN_WIDTH_MM, SizeKind.MIN_AREA_M2, SizeKind.TARGET_AREA_M2]
-    default: float = Field(gt=0)
-    used: float = Field(gt=0)
-    functional_minimum: float = Field(
-        gt=0, description="ArchNova planning value, not a building-code requirement."
+    kind: SizeKind
+    source: Source
+    priority: Priority
+    original: float = Field(gt=0)
+    final: float = Field(gt=0, description="As built: usable width or clear area.")
+    lowest_allowed: float | None = Field(
+        gt=0,
+        description="The smallest the size could become: an ArchNova planning value, not a "
+        "building-code requirement, or less if the user asked for less. Null for a maximum.",
     )
+    reason: RelaxationReason
 
-    @computed_field
+    @computed_field(description="Negative when a maximum was exceeded.")
     @property
     def reduction_percent(self) -> float:
-        return round(100 * (1 - self.used / self.default), 1)
+        return round(100 * (1 - self.final / self.original), 1)
 
     @model_validator(mode="after")
     def _within_bounds(self) -> Self:
-        if not self.functional_minimum <= self.used < self.default:
-            raise ValueError("used must be below the default and at least the functional minimum")
+        if self.priority is Priority.MANDATORY:
+            raise ValueError("a mandatory size is never relaxed")
+        if self.kind is SizeKind.MAX_AREA_M2:
+            if self.final <= self.original or self.lowest_allowed is not None:
+                raise ValueError("a relaxed maximum is exceeded and has no lowest value")
+        elif self.lowest_allowed is None or not self.lowest_allowed <= self.final < self.original:
+            raise ValueError("final must be below the original and at least the lowest allowed")
         return self
+
+
+class SizeWarning(EngineModel):
+    """The user asked for less than ArchNova suggests. Their size is kept."""
+
+    room_id: str
+    kind: SizeKind
+    requested: float = Field(gt=0)
+    suggested_minimum: float = Field(
+        gt=0, description="ArchNova planning value, not a building-code requirement."
+    )
+    priority: Priority
+    message: str
 
 
 class LayoutCandidate(EngineModel):
     design: DesignDocument
     score: CandidateScore = Field(description="Carries the candidate's id and rank.")
     relaxations: list[SizeRelaxation] = Field(default_factory=list[SizeRelaxation])
+    size_warnings: list[SizeWarning] = Field(default_factory=list[SizeWarning])
 
 
 class LayoutStatus(StrEnum):

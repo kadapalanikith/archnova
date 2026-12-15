@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-15 (Phase 5, M3 Stage 2)
+Last updated: 2026-12-15 (Phase 5, M3 Stage 3)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 2 of 8) |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 3 of 8) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -68,7 +68,7 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
 | M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
-| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 2) |
+| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 3) |
 | M4 | Merged into M3 (Stage 6) on 2026-12-15; the number is not reused | — |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
@@ -81,7 +81,7 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | 1 | ADR-030, request/result/limit models, envelopes for rectangular buildable areas, recursive import guard | **Tested** |
 | 2 | Rooms, walls, openings and document from a given arrangement | **Tested** |
-| 3 | Sizing, functional minimums, relaxation of defaults | Not started |
+| 3 | Sizing, functional minimums, relaxation of defaults | **Tested** |
 | 4 | Single-floor search, quality gate, failure statuses | Not started |
 | 5 | Duplicate detection and diversity | Not started |
 | 6 | Multiple floors, internal and external stairs | Not started |
@@ -89,6 +89,23 @@ user's own preferences, with no traditional rules shipped.
 | 8 | Success matrix, benchmarks, tuned limits | Not started |
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
+
+### M3 Stage 3 report (2026-12-15)
+- M1 first (own commit): a living room or kitchen holding the dining area has its
+  own larger defaults (`planningType`). Generator version 0.2.0.
+- `layout/minimums.py` (the approved table), `layout/measure.py` (usable space of any
+  shape), `layout/sizing.py` (what to ask for, relaxation, report). No search or
+  endpoint; the caller supplies the function that tries to lay rooms out. Phase 4
+  and M2's rules are unchanged.
+- The Stage 1 relaxation model now also covers the user's own optional and strong
+  sizes, with source, priority and reason. It refuses a mandatory one.
+- Found by property tests: Shapely's overlay can give a wrong answer when edges
+  nearly coincide, so every place found for a rectangle is checked directly.
+  40,000 random L-shapes (not in the suite) then all matched the exact formula.
+- Reviewed by eye: `docs/screenshots/m3-stage3-*.png`, a fixed test plan at full
+  sizes and on a plot too shallow for them. No gaps, overlaps or lost rooms.
+- Verified: 548 backend tests and 50 app tests pass; Ruff, Pyright strict,
+  `api:check`, `schema:check` and the app's lint and types are clean.
 
 ### M3 Stage 2 report (2026-12-15)
 - `layout/arrangement.py` (input model and room checks), `walls.py`,

@@ -54,3 +54,5 @@ ones have a room on both sides, the red door is the main entrance.
 |---|---|
 | Two-bedroom house | [m3-stage2-house](m3-stage2-house.png) |
 | The same with open parking, plot turned 25°, north at 40° | [m3-stage2-parking-rotated](m3-stage2-parking-rotated.png) |
+| Fixed test plan, all default sizes met | [m3-stage3-full-sizes](m3-stage3-full-sizes.png) |
+| The same on a shallow plot, seven sizes relaxed | [m3-stage3-relaxed](m3-stage3-relaxed.png) |

@@ -14,8 +14,15 @@ from html import escape
 from pathlib import Path
 
 from app.schemas.design.models import DesignDocument, OpeningKind, WallEnd, WallSide
-from tests.generation.arrangements import build, house, house_with_parking, make_request
+from tests.generation.arrangements import (
+    build,
+    house,
+    house_with_parking,
+    make_request,
+    sized_house,
+)
 from tests.generation.arrangements import rotated_site as rotated
+from tests.geometry.builders import site
 
 FILLS = {
     "corridor": "#f3efe4", "living": "#fbe8d0", "kitchen": "#fdf3b8", "bathroom": "#cfe8f3",
@@ -113,6 +120,8 @@ def main() -> None:
     for name, design in {
         "m3-stage2-house": build(house()),
         "m3-stage2-parking-rotated": build(house_with_parking(), make_request(rotated(25, 40))),
+        "m3-stage3-full-sizes": sized_house(make_request(site(14000, 20000)))[0],
+        "m3-stage3-relaxed": sized_house(make_request(site(13500, 12800)))[0],
     }.items():
         (out / f"{name}.svg").write_text(svg(design), encoding="utf-8")
         print(out / f"{name}.svg")

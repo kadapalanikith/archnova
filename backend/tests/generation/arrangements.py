@@ -7,10 +7,20 @@ walls that meet in tees, and a notch between two rooms.
 
 from __future__ import annotations
 
+import math
+
+from app.engines.generation import normalize_requirements
 from app.engines.generation.layout.arrangement import Arrangement
 from app.engines.generation.layout.envelope import Envelope, rectangular_envelopes
 from app.engines.generation.layout.models import LayoutRequest
 from app.engines.generation.layout.realise import realise
+from app.engines.generation.layout.sizing import (
+    RoomDemand,
+    RoomSizes,
+    corridor,
+    relax,
+    size_rooms,
+)
 from app.engines.geometry import analyze_site
 from app.engines.geometry import polygon as pg
 from app.schemas.design.models import DesignDocument
@@ -100,6 +110,19 @@ def house_with_parking() -> Raw:
     return doc
 
 
+def sized_house(request: LayoutRequest) -> tuple[DesignDocument, list[RoomSizes]]:
+    """``two_row_house`` at the largest sizes the plot allows."""
+    envelope = envelope_of(request)
+    programme = normalize_requirements(request.inputs)
+    rooms = [
+        *size_rooms(programme, request.inputs.requirements.parking),
+        corridor("gen-corridor-L0-1"),
+    ]
+    found = relax(rooms, lambda demands: two_row_house(demands, envelope))
+    assert found is not None
+    return realise(request, envelope, found[0]), rooms
+
+
 def make_request(raw_site: Raw | None = None, floors: int = 1, **extra: object) -> LayoutRequest:
     levels = [{**GROUND, "level": i} for i in range(floors)]
     inputs = {"requirements": BRIEF, "floors": levels, "site": raw_site or site()}
@@ -125,3 +148,78 @@ def envelope_of(request: LayoutRequest) -> Envelope:
 def build(arrangement: Raw, request: LayoutRequest | None = None) -> DesignDocument:
     request = request or make_request()
     return realise(request, envelope_of(request), Arrangement.model_validate(arrangement))
+
+
+def _clear_width_at(demand: RoomDemand, depth: int) -> int | None:
+    """The narrowest room of this clear depth that meets the demand."""
+    assert demand.depth_mm is not None
+    if depth < demand.min_width_mm:
+        return None
+    side = demand.min_width_mm if depth >= demand.depth_mm else demand.depth_mm
+    width = math.ceil(max(side, demand.min_width_mm, demand.min_area_m2 * 1e6 / depth))
+    if demand.max_area_m2 is not None and width * depth / 1e6 > demand.max_area_m2 + 0.01:
+        return None
+    return width
+
+
+def _band(wanted: list[RoomDemand], total: int) -> tuple[int, list[int]] | None:
+    """The shallowest row of rooms that is ``total`` wide between wall centres."""
+    for depth in range(1000, 8000, 50):
+        widths = [_clear_width_at(d, depth) for d in wanted]
+        fixed = [w for w in widths if w is not None]
+        # Half a wall on each side: 115 mm outside, 57.5 mm between rooms.
+        spare = total - sum(fixed) - 230 - 115 * (len(wanted) - 1)
+        free = [i for i, d in enumerate(wanted) if d.max_area_m2 is None]
+        if len(fixed) == len(wanted) and spare >= 0 and free:
+            for n, i in enumerate(free):
+                fixed[i] += spare // len(free) + (n < spare % len(free))
+            return depth, fixed
+    return None
+
+
+def two_row_house(wanted: list[RoomDemand], envelope: Envelope) -> Arrangement | None:
+    """The brief's rooms in two rows along a corridor, built to ``wanted``: a fixed
+    plan whose sizes can be asked to give way. It is not a search."""
+    by_id = {d.room_id: d for d in wanted}
+    front_ids = ["living-1", "kitchen-1"]
+    rear_ids = ["bedroom-2", "bathroom-2", "bathroom-1", "master_bedroom-1"]
+    front = _band([by_id[i] for i in front_ids], envelope.width_mm)
+    rear = _band([by_id[i] for i in rear_ids], envelope.width_mm)
+    if front is None or rear is None:
+        return None
+    corridor = math.ceil(by_id["gen-corridor-L0-1"].min_width_mm) + 115
+    rows = [(front_ids, front, 0), (rear_ids, rear, front[0] + 173 + corridor)]
+    if rows[1][2] + rear[0] + 173 > envelope.depth_mm:
+        return None
+    rooms = [
+        room("gen-corridor-L0-1", "Corridor", "corridor", 0, front[0] + 173,
+             envelope.width_mm, corridor)
+    ]  # fmt: skip
+    for ids, (depth, widths), y in rows:
+        edge = 0.0
+        for i, (rid, width) in enumerate(zip(ids, widths, strict=True)):
+            x = math.floor(edge)
+            edge += width + (172.5 if i in (0, len(ids) - 1) else 115)
+            end = envelope.width_mm if i == len(ids) - 1 else math.floor(edge)
+            rooms.append(room(rid, rid, rid.rsplit("-", 1)[0], x, y, end - x, depth + 173))
+    small: Raw = {"heightMm": 600, "sillMm": 1500}
+    return Arrangement.model_validate(
+        {
+            "rooms": rooms,
+            "openings": [
+                entrance("living-1"),
+                {**door("living-1", "kitchen-1", 1200), "kind": "passage"},
+                {**door("living-1", "gen-corridor-L0-1", 1000), "kind": "passage"},
+                door("bedroom-2", "gen-corridor-L0-1"),
+                door("bathroom-2", "gen-corridor-L0-1", 750),
+                door("master_bedroom-1", "gen-corridor-L0-1"),
+                door("bathroom-1", "master_bedroom-1", 750),
+                window("living-1", "left"),
+                window("kitchen-1", "front", 1200),
+                window("bedroom-2", "rear"),
+                window("bathroom-2", "rear", 600, **small),
+                window("bathroom-1", "rear", 600, **small),
+                window("master_bedroom-1", "rear"),
+            ],
+        }
+    )
