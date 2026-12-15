@@ -37,7 +37,7 @@ from app.schemas.requirements import (
     StaircaseKind,
 )
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.2.1"
 
 
 class Source(StrEnum):
@@ -369,10 +369,7 @@ def _apply_sizes(rooms: list[ProgrammeRoom], prefs: DesignPreferences, issues: _
             )
             continue
         firm = pref.priority is Priority.MANDATORY
-        lo = pref.min_area_m2
-        if pref.min_width_mm is not None and pref.max_area_m2 is not None:
-            lo = max(lo or 0, (pref.min_width_mm / 1000) ** 2)
-        for low, label in ((lo, "minimum"), (pref.target_area_m2, "target")):
+        for low, label in ((pref.min_area_m2, "minimum"), (pref.target_area_m2, "target")):
             if low is not None and pref.max_area_m2 is not None and low > pref.max_area_m2:
                 issues.conflict(
                     "size.inconsistent",
@@ -589,13 +586,7 @@ def _min_area(room: ProgrammeRoom, *, mandatory_only: bool) -> float:
         and (not mandatory_only or t.priority is Priority.MANDATORY)
     ]
     if mandatory_only:
-        widths = [
-            t.value
-            for t in room.sizes
-            if t.kind is SizeKind.MIN_WIDTH_MM and t.priority is Priority.MANDATORY
-        ]
-        lows += [(w / 1000) ** 2 for w in widths]  # a room is at least as deep as it is wide
-        return max(lows, default=0.0)
+        return max(lows, default=0.0)  # a width alone implies no area: the depth is free
     # Estimate: the largest stated minimum (practical, brief or user), else the default.
     stated = [
         t.value

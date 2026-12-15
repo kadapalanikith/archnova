@@ -90,6 +90,15 @@ user's own preferences, with no traditional rules shipped.
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
 
+### Minimum-width correction (2026-12-15)
+- M2 took the shorter side of the bounding box as a room's width, so 5,000 x 3,150 mm
+  failed a 5,000 mm minimum. M1 made the same assumption and refused such a
+  brief as contradictory. Both corrected, with the sizing that shares the rule
+  (ADR-030, "True widths"). Weights and other rules are unchanged. Generator
+  version 0.2.1.
+- M2's own work on a 7-room house takes about 1 ms.
+- Verified: 559 backend tests and 50 app tests pass; all static checks are clean.
+
 ### M3 Stage 3 report (2026-12-15)
 - M1 first (own commit): a living room or kitchen holding the dining area has its
   own larger defaults (`planningType`). Generator version 0.2.0.

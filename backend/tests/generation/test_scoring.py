@@ -26,6 +26,7 @@ from app.engines.generation.scoring import (
     rank_candidates,
 )
 from app.engines.geometry import analyze_design
+from app.engines.geometry import polygon as pg
 from tests.generation.candidates import (
     BASE_CELLS,
     Raw,
@@ -184,6 +185,108 @@ def test_mandatory_size_and_construction_limits() -> None:
     assert hard_rules(result) == {"size.min_area", "construction.max_area"}
     living = next(c for c in result.hard_violations if c.rule_id == "size.min_area")
     assert "minimum 40.00" in living.message and 0 < living.satisfaction < 1
+
+
+# --- minimum width ---------------------------------------------------------------------------
+
+
+def width_check(
+    outline: list[tuple[float, float]], minimum: Raw | None = None, rtype: str = "living"
+) -> tuple[Check, CandidateScore]:
+    """M2's width check of one room with these clear corners (100 mm walls)."""
+    walled = pg.offset_edges(outline, [-50.0] * len(outline))
+    assert walled is not None
+    walls = [wall(f"w{i}", a, b, "exterior") for i, (a, b) in enumerate(pg.edges(walled))]
+    for w in walls:
+        w["thicknessMm"] = 100
+    sizes = [{"roomType": rtype, **minimum}] if minimum else []
+    brief = {"dining": "none", "parking": {"cars": int(rtype == "parking")}}
+    prog = programme(brief, {"sizes": sizes}, floors=1)
+    boundary = [{"x": x, "y": y} for x, y in walled]
+    only = {"id": f"{rtype}-1", "name": "Room", "type": rtype, "boundary": boundary}
+    doc = grid_house(floors=1)
+    [floor] = doc["building"]["floors"]
+    floor.update(rooms=[only], walls=walls, openings=[], staircases=[])
+    result = score(prog, doc)
+    source = "preference" if minimum else "practical" if rtype == "parking" else "archnova_default"
+    [check] = [c for c in checks(result, "size.min_width") if c.source == source]
+    return check, result
+
+
+def oblong(a: float, b: float) -> list[tuple[float, float]]:
+    return [(0, 0), (a, 0), (a, b), (0, b)]
+
+
+def ell(a: float, b: float, arm_a: float, arm_b: float) -> list[tuple[float, float]]:
+    return [(0, 0), (a, 0), (a, arm_b), (arm_a, arm_b), (arm_a, b), (0, b)]
+
+
+@pytest.mark.parametrize("outline", [oblong(5000, 3150), oblong(3150, 5000)])
+@pytest.mark.parametrize("degrees", [0, 30])
+def test_either_side_of_a_room_can_meet_a_minimum_width(
+    outline: list[tuple[float, float]], degrees: float
+) -> None:
+    turned = pg.rotate(outline, degrees)
+    for minimum, met in ((5000, True), (5003, False)):
+        check, result = width_check(turned, {"minWidthMm": minimum, "priority": "mandatory"})
+        assert check.met is met, check.message
+        # Only the priority makes it a hard constraint, as before.
+        assert ("size.min_width" in hard_rules(result)) is not met
+
+
+def test_a_width_assumes_no_depth_and_the_area_is_checked_separately() -> None:
+    narrow = oblong(5000, 1000)
+    wanted = {"minWidthMm": 5000, "minAreaM2": 15, "priority": "mandatory"}
+    check, result = width_check(narrow, wanted)
+    assert check.met and hard_rules(result) >= {"size.min_area"}
+
+
+def test_the_width_of_an_irregular_room_is_real_floor_not_its_bounding_box() -> None:
+    def met(outline: list[tuple[float, float]], minimum: int) -> bool:
+        return width_check(outline, {"minWidthMm": minimum, "priority": "mandatory"})[0].met
+
+    main_part = ell(5000, 6000, 3000, 3150)  # 5,000 x 3,150 with a wing to the rear
+    assert met(main_part, 6000) and not met(main_part, 6003)
+    # Two halves side by side but out of line: 6 m overall, no straight 6 m of floor.
+    stepped: list[tuple[float, float]] = [
+        (0, 0), (3000, 0), (3000, 2500), (6000, 2500), (6000, 5000), (2000, 5000),
+        (2000, 2000), (0, 2000),
+    ]  # fmt: skip
+    for degrees in (0, 25):
+        turned = pg.rotate(stepped, degrees)
+        assert met(turned, 5000) and not met(turned, 5003)
+
+
+def test_an_archnova_default_width_still_needs_the_room_types_depth() -> None:
+    """Living: 3,600 wide by 3,500 deep, so a long strip does not pass for a room."""
+    for outline, width in (
+        (oblong(5000, 3500), 5000),
+        (oblong(3500, 5000), 5000),
+        (oblong(3400, 6000), 3400),
+        (oblong(9000, 1000), 1000),
+        (ell(5000, 5000, 1000, 1000), 1000),
+    ):
+        check, _ = width_check(outline)
+        assert f"clear width {width} mm" in check.message
+        assert check.priority is Priority.OPTIONAL and check.met is (width >= 3600)
+        assert check.satisfaction == pytest.approx(min(1, width / 3600))
+
+
+def test_a_car_bay_still_needs_its_width_across_the_shorter_side() -> None:
+    assert width_check(oblong(5400, 2700), rtype="parking")[0].met
+    check, result = width_check(oblong(7300, 2000), rtype="parking")  # enough area, too thin
+    assert not check.met and "size.min_width" in hard_rules(result)
+
+
+def test_a_room_whose_outline_crosses_itself_is_still_scored() -> None:
+    crossed: list[tuple[float, float]] = [(0, 3000), (5000, 0), (5000, 4000), (0, 0)]
+    doc = grid_house(floors=1)
+    doc["building"]["floors"][0]["rooms"][0].update(
+        id="living-1", type="living", boundary=[{"x": x, "y": y} for x, y in crossed]
+    )
+    wanted = {"roomType": "living", "minWidthMm": 3000, "priority": "mandatory"}
+    result = score(programme({}, {"sizes": [wanted]}, floors=1), doc)
+    assert "geometry.error" in hard_rules(result)
 
 
 # --- relationship rules ----------------------------------------------------------------------

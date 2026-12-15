@@ -446,11 +446,19 @@ def test_inconsistent_sizes() -> None:
         {},
         {
             "sizes": [
-                {"roomType": "living", "minWidthMm": 5000, "maxAreaM2": 20, "priority": "optional"}
+                {"roomType": "living", "targetAreaM2": 25, "maxAreaM2": 20, "priority": "optional"}
             ]
         },
     )
     assert "size.inconsistent" in codes(p, Severity.WARNING) and p.feasible
+
+
+def test_a_minimum_width_implies_no_area() -> None:
+    """5,000 x 3,150 mm is 15.75 m²: wide enough and under the maximum."""
+    size = {"roomType": "living", "minWidthMm": 5000, "maxAreaM2": 16, "priority": "mandatory"}
+    p = normalize({}, {"sizes": [size]})
+    assert "size.inconsistent" not in codes(p) and p.feasible
+    assert p.area.mandatory_min_area_m2 == normalize().area.mandatory_min_area_m2
 
 
 def test_floor_preferences() -> None:

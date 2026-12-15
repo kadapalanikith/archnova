@@ -26,6 +26,8 @@ from pydantic import Field, field_validator, model_validator
 from shapely import make_valid
 from shapely.geometry import LineString, Point, Polygon
 
+from app.engines.generation.layout.measure import stated_width
+from app.engines.generation.layout.minimums import functional_size
 from app.engines.generation.preferences import DaylightNeed, Priority, Relation
 from app.engines.generation.programme import (
     BEDROOM_TYPES,
@@ -120,7 +122,10 @@ SCORING_RULES: dict[str, RuleSpec] = {
             "size.min_width",
             Criterion.SIZES,
             "Minimum clear width",
-            "The room's clear (inside-wall) width meets the stated minimum.",
+            "A clear (inside-wall) side of the room meets the stated minimum, whichever way "
+            "round and on its real shape. A width the user states implies no depth. ArchNova's "
+            "defaults go with the room type's functional depth. Vehicle bays use the shorter "
+            "side.",
         ),
         _rule(
             "size.min_area",
@@ -559,11 +564,15 @@ class _Evaluator:
 
     def sizes(self, rooms: list[ProgrammeRoom]) -> None:
         for room in rooms:
-            clear = self.plan.rooms[room.id].clear
+            shape = self.plan.rooms[room.id]
+            clear = shape.clear
             for target in room.sizes:
                 key = f"{room.id}|{target.source.value}"
                 if target.kind is SizeKind.MIN_WIDTH_MM:
-                    actual, rule = clear.width_mm, "size.min_width"
+                    depth = (
+                        functional_size(room).depth_mm if target.source is Source.DEFAULT else None
+                    )
+                    actual, rule = stated_width(shape, target.source, depth), "size.min_width"
                     ok = actual + LENGTH_TOL_MM >= target.value
                     sat = 1.0 if ok else actual / target.value
                     text = (

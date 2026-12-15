@@ -195,10 +195,18 @@ Current as of Phase 4 (2026-12-08).
   requirements, and no architect has confirmed them. Kitchen, pooja and custom
   room are the least certain. Meeting them is not compliance with anything.
 - Room sizing (M3 Stage 3) is not connected to a search or an endpoint yet.
-- Size preferences name `living` or `kitchen` even when the room holds the dining
-  area; there is no separate preference for the combined room.
-- M2 measures a room's width on its bounding box. The generator's own check is
-  stricter for irregular rooms, and tries rectangles only along the room's sides.
+- **Combined rooms have no size preference of their own.** A size for `living` or
+  `kitchen` also applies to the room that holds the dining area. With two living
+  rooms, the one with dining and the one without cannot be given different sizes.
+- **A minimum width from the user says nothing about depth.** A 5,000 x 1,000 mm
+  strip meets a 5,000 mm minimum in M2. Give a minimum area as well to rule that
+  out. The generator's own size check also needs the functional rectangle to fit.
+- **Irregular rooms** are measured along the directions of their own sides only, so
+  a rectangle that fits at another angle is missed. Widths of rooms with sloping
+  sides or more than 16 corners are found by a search, to 1 mm; with hundreds of
+  corners that takes over a second per room.
+- A vehicle bay's width is still the shorter side of the parking room's bounding
+  box in M2. The generator's check looks for real bays.
 - A courtyard or light shaft is simply a space with no room in it; nothing yet
   checks that it is large enough or drained.
 - **Non-slicing layouts will not be supported** (ADR-030), so a failed search is
@@ -251,9 +259,10 @@ Current as of Phase 4 (2026-12-08).
 ## Engineering
 
 - Backend type checking uses Pyright instead of mypy (ADR-008).
-- CI has never run: the repository has not been pushed. The workflow includes
-  a Postgres service but is untested, and does not yet run the website or app
-  checks.
+- CI runs on every push to `main`. Its first run (2026-12-15) passed both jobs:
+  `backend` (Ruff and all tests, with Postgres) and `schema-and-types` (Pyright
+  and the design schema). It does not run the website or app checks, or
+  `api:check`; those are run by hand.
 - Logging is plain text; no structured logs, request IDs or monitoring.
 - This machine's Windows Application Control may block native Python modules;
   see TECH_STACK.md.

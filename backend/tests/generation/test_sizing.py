@@ -18,7 +18,12 @@ from app.engines.generation import (
     Source,
     normalize_requirements,
 )
-from app.engines.generation.layout.measure import rectangle_fits, usable_width
+from app.engines.generation.layout.measure import (
+    longest_side,
+    narrowest,
+    rectangle_fits,
+    widest,
+)
 from app.engines.generation.layout.minimums import FUNCTIONAL_MINIMUMS, parking_bays
 from app.engines.generation.layout.models import SizeRelaxation
 from app.engines.generation.layout.sizing import (
@@ -167,11 +172,12 @@ def test_a_thin_l_shape_has_the_bounding_box_but_not_the_space() -> None:
     x1, y1, x2, y2 = pg.bounding_box(thin)
     assert rectangle_fits(corners(rect(x1, y1, x2, y2)), 3000, 3500)
     assert not rectangle_fits(thin, 3000, 3500)
-    assert usable_width(thin, 4000, 3500) == 1000
+    assert widest(thin, 3500) == 1000
+    assert longest_side(thin) == 4000  # with no depth asked for, an arm is enough
     roomy = l_shape(5000, 4000, 1500, 1000)
     assert rectangle_fits(roomy, 3000, 3500)
-    assert usable_width(roomy, 4000, 3500) == 4000  # 4 m wide, 3.5 m deep: not a square
-    assert usable_width(roomy, 4000, 3600) == 3500
+    assert widest(roomy, 3500) == 4000  # 4 m wide, 3.5 m deep: not a square
+    assert widest(roomy, 3600) == 3500
 
 
 def test_rooms_with_sloping_sides() -> None:
@@ -182,20 +188,35 @@ def test_rooms_with_sloping_sides() -> None:
     assert rectangle_fits(tapered, 3000, 5000)
     assert not rectangle_fits(tapered, 3100, 5000)
     assert rectangle_fits(tapered, 3400, 2900)
+    assert widest(tapered, 3000) == pytest.approx(5000, abs=1)
+    assert widest(tapered, 4000) == pytest.approx(3200, abs=1)
+    assert widest(tapered, 6000) == pytest.approx(3333, abs=1)  # nothing that deep: a square
+    assert longest_side(tapered) == pytest.approx(5099, abs=1)  # along the sloping side
     for outline in (triangle, tapered):
         assert rectangle_fits(pg.rotate(outline, 33), 1900, 1900)
 
 
-def test_without_a_depth_the_narrowest_part_counts_and_no_depth_is_assumed() -> None:
-    assert usable_width(corners(rect(0, 0, 900, 8000)), 900, None) == 900
+def test_a_room_with_many_corners_gives_the_same_answer_by_searching() -> None:
+    steps = 12  # 26 corners: 300 mm steps down from the rear left
+    outline: list[XY] = [(0, 0), (steps * 300, 0)]
+    for i in range(steps, 0, -1):
+        outline += [(i * 300, 2000 + (steps - i) * 300), ((i - 1) * 300, 2000 + (steps - i) * 300)]
+    outline = [p for i, p in enumerate(outline) if i not in pg.collinear_vertices(outline)]
+    assert len(outline) > 16 and pg.is_simple(outline)
+    assert longest_side(outline) == pytest.approx(5300, abs=1)
+    assert widest(outline, 2000) == pytest.approx(3600, abs=1)
+
+
+def test_a_corridor_is_as_wide_as_its_narrowest_part() -> None:
+    assert narrowest(corners(rect(0, 0, 900, 8000))) == 900
     # An L-shaped corridor is as wide as its arms.
-    assert usable_width(l_shape(6000, 5000, 4900, 3900), 5000, None) == pytest.approx(1100, abs=1)
+    assert narrowest(l_shape(6000, 5000, 4900, 3900)) == pytest.approx(1100, abs=1)
     # One wide end does not make up for a 600 mm neck.
     neck: list[XY] = [
         (0, 0), (3000, 0), (3000, 700), (5000, 700), (5000, 0), (6000, 0),
         (6000, 2000), (5000, 2000), (5000, 1300), (3000, 1300), (3000, 2000), (0, 2000),
     ]  # fmt: skip
-    assert usable_width(neck, 2000, None) == pytest.approx(600, abs=1)
+    assert narrowest(neck) == pytest.approx(600, abs=1)
 
 
 _MM = st.integers(800, 6000)
@@ -219,8 +240,8 @@ def test_fitting_in_any_l_shape_matches_the_formula(
     assert rectangle_fits(outline, w, d) is (spare > 0)
 
 
-def test_the_generators_check_catches_a_room_whose_bounding_box_passes_m2() -> None:
-    """The same 4 x 4 m L-shape as a real design: wide enough for M2's width check."""
+def test_a_thin_l_shaped_bedroom_is_caught_by_the_default_width_and_the_size_check() -> None:
+    """4 x 4 m overall, but only 1 m arms: the bounding box would pass both."""
     outline = l_shape(4230, 4230, 3000, 3000)  # 1 m arms inside the walls
     walls = [wall(f"w{i}", p, q, "exterior") for i, (p, q) in enumerate(pg.edges(outline))]
     boundary = [{"x": x, "y": y} for x, y in outline]
@@ -240,10 +261,11 @@ def test_the_generators_check_catches_a_room_whose_bounding_box_passes_m2() -> N
     )  # fmt: skip
     prog = programme({"dining": "none"})
     checks = evaluate_candidate(prog, Candidate(id="c", design=design)).checks
-    assert next(c for c in checks if c.rule_id == "size.min_width").met
+    width = next(c for c in checks if c.rule_id == "size.min_width")
+    assert not width.met and "clear width 1000 mm" in width.message
     report = report_sizes([sizes_of(prog, "master_bedroom-1")], analyze_design(design))
     [failure] = [f for f in report.failures if f.code == "sizing.too_small"]
-    assert "3000 x 3300 mm" in failure.message and "1000 mm wide" in failure.message
+    assert "3000 x 3300 mm" in failure.message and "usable width of 1000 mm" in failure.message
 
 
 # --- what is asked for, and in which order it gives way --------------------------------------
@@ -290,11 +312,11 @@ def test_order_is_defaults_then_optional_then_strong_and_mandatory_never() -> No
     assert asked[-1]["living-1"] == 10.5 and len(asked) == 14
 
 
-def test_a_mandatory_width_needs_no_depth_of_its_own() -> None:
-    room = living("mandatory", minWidthMm=4200)
-    for [demand] in wants([room], never):
-        # The depth is the functional one, not a second 4,200 mm.
-        assert (demand.min_width_mm, demand.depth_mm) == (4200, 3500)
+def test_a_mandatory_width_is_asked_for_on_one_side_only() -> None:
+    for [demand] in wants([living("mandatory", minWidthMm=5000)], never):
+        assert demand.side_mm == 5000
+        # Apart from it, only the functional rectangle: no depth goes with the 5,000 mm.
+        assert (demand.min_width_mm, demand.depth_mm) == (3000, 3500)
 
 
 def test_a_mandatory_target_is_kept_exactly_and_a_maximum_is_a_limit() -> None:
@@ -398,7 +420,7 @@ def test_relaxation_respects_every_limit_for_any_preferences(
                 if t.priority is not Priority.MANDATORY:
                     continue
                 if t.kind is SizeKind.MIN_WIDTH_MM:
-                    assert d.min_width_mm >= t.value
+                    assert d.side_mm >= t.value
                 elif t.kind is SizeKind.MAX_AREA_M2:
                     assert d.max_area_m2 is not None and d.max_area_m2 <= t.value
                 else:
@@ -463,21 +485,21 @@ def test_a_tight_plot_relaxes_defaults_and_reports_each_one(width: int, depth: i
 
 
 def test_a_mandatory_size_is_kept_at_the_expense_of_defaults() -> None:
-    prefs = {"sizes": [{"roomType": "bedroom", "minWidthMm": 3200, "priority": "mandatory"}]}
-    prog, design, report = sized(13000, 18000, preferences=prefs)
+    prefs = {"sizes": [{"roomType": "bedroom", "minWidthMm": 7000, "priority": "mandatory"}]}
+    prog, design, report = sized(12000, 17000, preferences=prefs)
     clear = {r.id: r.clear for r in analyze_design(design).floors[0].rooms}
-    assert clear["bedroom-2"].width_mm >= 3199
+    assert clear["bedroom-2"].length_mm >= 6999
     assert report.failures == [] and report.relaxations
     assert "bedroom-2" not in {r.room_id for r in report.relaxations}
     assert evaluate_candidate(prog, Candidate(id="c", design=design)).feasible
 
 
 def test_a_relaxed_preference_is_told_apart_from_a_default() -> None:
-    prefs = {"sizes": [{"roomType": "bedroom", "minWidthMm": 4500, "priority": "strong"}]}
+    prefs = {"sizes": [{"roomType": "bedroom", "minWidthMm": 8000, "priority": "strong"}]}
     _, _, report = sized(12000, 17000, preferences=prefs)
     [mine] = [r for r in report.relaxations if r.source is Source.PREFERENCE]
-    assert (mine.room_id, mine.kind, mine.original) == ("bedroom-2", SizeKind.MIN_WIDTH_MM, 4500)
-    assert mine.priority is Priority.STRONG and mine.final < 4500
+    assert (mine.room_id, mine.kind, mine.original) == ("bedroom-2", SizeKind.MIN_WIDTH_MM, 8000)
+    assert mine.priority is Priority.STRONG and 6000 < mine.final < 8000
     assert mine.reason == "not_enough_space" and mine.reduction_percent > 0
     assert any(r.source is Source.DEFAULT for r in report.relaxations)
 

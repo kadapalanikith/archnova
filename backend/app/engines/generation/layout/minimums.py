@@ -8,9 +8,16 @@ must not be described as compliant with anything.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 
-from app.engines.generation.programme import CombinedType, PlanningType
+from app.engines.generation.programme import (
+    CombinedType,
+    PlanningType,
+    ProgrammeRoom,
+    SizeKind,
+    Source,
+)
 from app.schemas.design.models import RoomType
 
 
@@ -18,8 +25,8 @@ from app.schemas.design.models import RoomType
 class MinimumSize:
     """A clear rectangle that must fit in the room, either way round."""
 
-    width_mm: int
-    depth_mm: int
+    width_mm: float
+    depth_mm: float
     assumption: str
     uncertain: bool = False  # depends most on how a household lives: review first
 
@@ -89,6 +96,20 @@ FUNCTIONAL_MINIMUMS: dict[PlanningType, MinimumSize] = {
         1800, 2000, "The use is not known, so this is only a guess.", uncertain=True
     ),
 }
+
+
+def functional_size(room: ProgrammeRoom) -> MinimumSize:
+    """The minimum for this room. A smaller area from the user shrinks the rectangle,
+    keeping its proportions."""
+    minimum = FUNCTIONAL_MINIMUMS[room.planning_type]
+    stated = [
+        t.value
+        for t in room.sizes
+        if t.kind is not SizeKind.MIN_WIDTH_MM and t.source in (Source.PREFERENCE, Source.BRIEF)
+    ]
+    scale = math.sqrt(min([1.0, *(value / minimum.area_m2 for value in stated)]))
+    return replace(minimum, width_mm=minimum.width_mm * scale, depth_mm=minimum.depth_mm * scale)
+
 
 # Corridors are added by ArchNova, so the programme has no sizes for them.
 CORRIDOR_MIN_WIDTH_MM = 900  # one person passing

@@ -153,10 +153,14 @@ def build(arrangement: Raw, request: LayoutRequest | None = None) -> DesignDocum
 def _clear_width_at(demand: RoomDemand, depth: int) -> int | None:
     """The narrowest room of this clear depth that meets the demand."""
     assert demand.depth_mm is not None
-    if depth < demand.min_width_mm:
+    if depth >= demand.depth_mm:
+        least = demand.min_width_mm
+    elif depth >= demand.min_width_mm:
+        least = demand.depth_mm
+    else:
         return None
-    side = demand.min_width_mm if depth >= demand.depth_mm else demand.depth_mm
-    width = math.ceil(max(side, demand.min_width_mm, demand.min_area_m2 * 1e6 / depth))
+    side = 0 if depth >= demand.side_mm else demand.side_mm
+    width = math.ceil(max(least, side, demand.min_area_m2 * 1e6 / depth))
     if demand.max_area_m2 is not None and width * depth / 1e6 > demand.max_area_m2 + 0.01:
         return None
     return width

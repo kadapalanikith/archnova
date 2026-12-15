@@ -13,11 +13,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import IntEnum
 
-from app.engines.generation.layout.measure import rectangle_fits, usable_width
+from app.engines.generation.layout.measure import clear_outline, rectangle_fits, stated_width
 from app.engines.generation.layout.minimums import (
     CORRIDOR_MIN_WIDTH_MM,
     CORRIDOR_TARGET_WIDTH_MM,
     FUNCTIONAL_MINIMUMS,
+    functional_size,
     parking_bays,
 )
 from app.engines.generation.layout.models import (
@@ -96,6 +97,8 @@ class RoomDemand:
     depth_mm: float | None
     min_area_m2: float
     max_area_m2: float | None
+    side_mm: float = 0.0
+    """The user's minimum width: either side at least this long, the other free."""
 
 
 def size_rooms(programme: Programme, parking: ParkingRequirement) -> list[RoomSizes]:
@@ -134,11 +137,10 @@ def _room(room: ProgrammeRoom, parking: ParkingRequirement) -> RoomSizes:
         area = max(width * depth / 1e6, firm_area)
     else:
         minimum = FUNCTIONAL_MINIMUMS[room.planning_type]
-        area = min([minimum.area_m2, *areas])
-        # A smaller area from the user shrinks the rectangle, not its proportions.
-        scale = math.sqrt(area / minimum.area_m2)
-        width = min([minimum.width_mm * scale, *widths])
-        depth = minimum.depth_mm * scale
+        smallest = functional_size(room)
+        depth = smallest.depth_mm
+        area = min([minimum.area_m2, *areas])  # exactly as stated, not recalculated
+        width = min([smallest.width_mm, *widths])
         for t in from_user:
             least = minimum.width_mm if t.kind is SizeKind.MIN_WIDTH_MM else minimum.area_m2
             if t.value < least:
@@ -224,15 +226,17 @@ def _steps(size: Size, rung: tuple[int, int, int]) -> int:
 def demands(rooms: Iterable[RoomSizes], state: _State) -> list[RoomDemand]:
     found: list[RoomDemand] = []
     for room in rooms:
-        widths, areas = [room.min_width_mm], [room.min_area_m2]
+        widths, sides, areas = [room.min_width_mm], [0.0], [room.min_area_m2]
         for i, size in enumerate(room.sizes):
             value = size.after(state.get((room.room_id, i), 0))
             if size.kind is SizeKind.MIN_WIDTH_MM:
-                widths.append(value)
+                (sides if size.source is Source.PREFERENCE else widths).append(value)
             elif size.kind is not SizeKind.MAX_AREA_M2:
                 areas.append(value)
         found.append(
-            RoomDemand(room.room_id, max(widths), room.depth_mm, max(areas), room.max_area_m2)
+            RoomDemand(
+                room.room_id, max(widths), room.depth_mm, max(areas), room.max_area_m2, max(sides)
+            )
         )
     return found
 
@@ -305,9 +309,9 @@ def report_sizes(rooms: list[RoomSizes], analysis: DesignAnalysis) -> SizeReport
             )
             continue
         shape = built[room.room_id]
-        outline = [(p.x, p.y) for p in shape.clear_boundary]
+        outline = clear_outline(shape)
         area = shape.clear.area_m2
-        width = usable_width(outline, shape.clear.width_mm, room.depth_mm) if outline else 0.0
+        width = stated_width(shape, Source.DEFAULT, room.depth_mm)
         if room.depth_mm is not None and (
             area + AREA_TOL_M2 < room.min_area_m2
             or not outline
@@ -318,7 +322,7 @@ def report_sizes(rooms: list[RoomSizes], analysis: DesignAnalysis) -> SizeReport
                     "too_small",
                     f"{room.name} must hold a clear rectangle of {room.min_width_mm:.0f} x "
                     f"{room.depth_mm:.0f} mm and {room.min_area_m2:.2f} m²; it has "
-                    f"{area:.2f} m² and is {width:.0f} mm wide at that depth.",
+                    f"{area:.2f} m² and a usable width of {width:.0f} mm.",
                     room.room_id,
                 )
             )
@@ -332,7 +336,9 @@ def report_sizes(rooms: list[RoomSizes], analysis: DesignAnalysis) -> SizeReport
                 )
             )
         for size in room.sizes:
-            final = width if size.kind is SizeKind.MIN_WIDTH_MM else area
+            final = area
+            if size.kind is SizeKind.MIN_WIDTH_MM:
+                final = stated_width(shape, size.source, room.depth_mm)
             if not _missed(size, final):
                 continue
             if size.tier is Tier.NEVER:

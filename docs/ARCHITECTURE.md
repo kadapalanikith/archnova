@@ -478,9 +478,14 @@ past a mandatory size. No random placement, and no LLM.
   open air. An open-to-sky courtyard counts if it is open on every floor above.
   A room without one fails the gate with its rule id; the window is never just
   left out.
-- **True widths.** M2 measures a room's width on its bounding box, so an L-shape
-  with 1 m arms can pass a 3 m minimum. The generator also requires a rectangle
-  of the minimum width to fit inside.
+- **True widths** (corrected 2026-12-15). M2 and the generator measure widths with the
+  same code, on the room's real shape and never on its bounding box:
+  - A minimum width **from the user** is met by either side of the room: 5,000 x 3,150
+    mm meets 5,000. No depth is assumed, in M1 either, where a width no longer
+    counts as a minimum area. Areas are checked separately.
+  - **ArchNova's default** widths go with the functional depth of the room type, in
+    either orientation, so a long strip still scores low.
+  - A **vehicle bay** needs its width across the shorter side, as before.
 - **Sizes.** Sizes the user states as mandatory are never reduced. ArchNova's
   defaults are optional starting sizes: they are relaxed step by step only when
   full sizes fail, never below a documented functional minimum, and every
@@ -499,10 +504,10 @@ past a mandatory size. No random placement, and no LLM.
     warning, separately from sizes ArchNova relaxed.
   - `report_sizes` compares the request with what Phase 4 measured, so it gives
     final dimensions as built, with source, priority, reason and reduction.
-  - The rectangle that must fit is the stated width by the functional depth. A
+  - The rectangle that must fit is ArchNova's width by the functional depth. A width
+    from the user is asked for on one side, separately. A
     minimum width never implies a depth of its own. Where no depth is known
-    (corridors), the narrowest part counts. M2 still takes the shorter side of
-    the bounding box as the width; its rules are unchanged.
+    (corridors), the narrowest part counts.
 - **Failure is not proof.** `proven_infeasible` needs a reason that rules out
   every layout. An exhausted search or budget says in the result that it
   proves nothing; the result model refuses any other combination.
