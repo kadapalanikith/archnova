@@ -1,7 +1,7 @@
 # ArchNova — Architecture
 
 Status: **Phases 0–4 built** (foundation, website, backend, app, geometry
-engine); **Phase 5 in progress** (M1, requirements normalisation, built). Sections marked *planned* describe intended design that has not been
+engine); **Phase 5 in progress** (M1, M2 and M3 Stage 1 built; no layouts yet). Sections marked *planned* describe intended design that has not been
 built yet. See `DEVELOPMENT_PROGRESS.md` for status.
 
 ## 1. System overview
@@ -85,7 +85,7 @@ meant to call the same functions or endpoints.
 requirements (form + optional free text)
   └─► LLM: free text → structured requirement fields (user confirms)
         └─► constraints: buildable polygon = plot − setbacks; room programme
-              └─► layout search (deterministic; CP-SAT / heuristic packing)
+              └─► layout search (deterministic slicing search, ADR-030)
                     └─► wall + opening synthesis
                           └─► validation (geometry + rules) → ranking
                                 └─► N alternative DesignDocuments
@@ -97,8 +97,10 @@ Built so far (M1, M2): `app/engines/generation` turns the brief
 (`BuildingRequirements`), structured `DesignPreferences`, the floors and the
 optional site into a `Programme` (`POST /generation/normalize`, ADR-027).
 M2 (`scoring.py`, ADR-029) evaluates and ranks candidate designs against that
-programme; it has no endpoint and generates nothing. The remaining milestones
-are listed in `DEVELOPMENT_PROGRESS.md`: the single- and multi-floor
+programme; it has no endpoint and generates nothing. M3 Stage 1
+(`generation/layout`, ADR-030) has the generator's request, result and limit
+models and the working envelope of rectangular buildable areas. The remaining
+milestones are listed in `DEVELOPMENT_PROGRESS.md`: the rest of the
 generator, generation jobs and candidate acceptance, the Vastu layer, the LLM
 interface and the app flow.
 
@@ -445,3 +447,59 @@ programme item and rule becomes a **check** with a stable `(ruleId, key)`.
 
 Revisit when M3 shows the order or weights produce poor choices in practice,
 or when Vastu scoring joins in M6.
+
+### ADR-030 Layouts come from a circulation-first slicing search (decided 2026-12-15)
+**Context.** Generation must be deterministic, explainable and valid by
+construction. OR-Tools (CP-SAT) installs on the development machine, but Windows
+Application Control blocks its library. Annealing and genetic search depend on
+a seed and cannot say why they failed.
+
+**Decision.** `engines/generation/layout` searches slicing arrangements:
+choose a circulation pattern, fix the stair and entrance, then place rooms in
+bands along the circulation. Each placement propagates the bands' smallest
+sizes and abandons branches that cannot fit; backtracking is bounded and in a
+fixed order. Local optimisation then moves shared walls within the slack, never
+past a mandatory size. No random placement, and no LLM.
+
+- **Three separate judges.** Phase 4 is the only authority on geometry. M2 checks
+  the user's mandatory items and ranks. A **generator quality gate** then refuses
+  layouts those two accept but ArchNova should not offer (M2 scores unreachable
+  rooms rather than refusing them). Its rules have their own stable ids and
+  explanations and are never reported as geometry errors, user requirements or
+  building-code checks.
+- **Natural light** (gate): every bedroom and living room needs a window to the
+  open air. An open-to-sky courtyard counts if it is open on every floor above.
+  A room without one fails the gate with its rule id; the window is never just
+  left out.
+- **True widths.** M2 measures a room's width on its bounding box, so an L-shape
+  with 1 m arms can pass a 3 m minimum. The generator also requires a rectangle
+  of the minimum width to fit inside.
+- **Sizes.** Sizes the user states as mandatory are never reduced. ArchNova's
+  defaults are optional starting sizes: they are relaxed step by step only when
+  full sizes fail, never below a documented functional minimum, and every
+  relaxation is listed with its amount. M2's existing optional size checks
+  already lower the score of a relaxed room. Functional minimums are ArchNova
+  planning values, not building-code requirements; the table comes with sizing
+  (Stage 3).
+- **Failure is not proof.** `proven_infeasible` needs a reason that rules out
+  every layout. An exhausted search or budget says in the result that it
+  proves nothing; the result model refuses any other combination.
+- **Work, not time.** `LayoutLimits` bounds sizes and steps. Its defaults are
+  ceilings a request can only lower. A caller may cancel, and such a result is
+  marked as not repeatable.
+- **Diversity.** Layouts that differ only in ids, or by mirroring, are one
+  layout. Fewer are returned rather than near-copies.
+- **Parking** stays inside the buildable area. Using setbacks needs a sourced,
+  jurisdiction-specific rule pack.
+- **External stairs** are a stair room on the outer boundary with its own outside
+  door, inside the buildable area and joined to every floor it serves. One is
+  used only when the brief asks for it or as an openly labelled alternative.
+- The generator takes M1's inputs, not its programme, which omits the site and
+  whether parking is covered. Walls are never marked load-bearing.
+
+**Consequences.** **Non-slicing plans are not supported**: arrangements that
+cannot be made by repeatedly cutting a rectangle in two, such as a pinwheel
+of rooms around a small hall, are never found. Sloping plot boundaries are fitted
+after the search.
+
+Revisit if the success matrix (Stage 8) is poor, or if CP-SAT becomes loadable.

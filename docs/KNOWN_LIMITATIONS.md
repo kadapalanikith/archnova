@@ -176,12 +176,21 @@ Current as of Phase 4 (2026-12-08).
 
 ## Floor-plan generation (Phase 5, in progress)
 
-- **Only requirements normalisation (M1) and candidate scoring (M2) exist.**
+- **Only requirements normalisation (M1), candidate scoring (M2) and the
+  groundwork of the generator (M3 Stage 1) exist.**
   No layouts are generated yet, and the app does not show the programme.
   Scoring has no API endpoint; it ranks designs that something else supplies.
 - **Scoring needs programme room ids.** A candidate's rooms must use the
   programme's ids (`bedroom-2`, …); a room with another id counts as missing.
   The M3 generator must produce these ids.
+- **Working envelopes exist only for rectangular buildable areas**, at any
+  rotation. Tapered, L-shaped and other areas, and areas with a hole, have none
+  until M3 Stage 7.
+- **Non-slicing layouts will not be supported** (ADR-030), so a failed search is
+  never proof that no layout exists.
+- **A Phase 4 error about the site itself** (for example, setbacks that meet across
+  part of the plot) is a hard violation in M2 for every candidate, even when
+  another part is buildable.
 - **"Near" means at most one room between**, walking through doors, passages
   or open sides, on the same floor. Rooms on different floors are never
   adjacent, connected or near. A room that shares only a wall (no opening)

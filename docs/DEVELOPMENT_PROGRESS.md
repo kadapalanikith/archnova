@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-09 (Phase 5, M1)
+Last updated: 2026-12-15 (Phase 5, M3 Stage 1)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1 of 8 tested) |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 1 of 8) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -68,12 +68,55 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
 | M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
-| M3 | Deterministic single-floor layout generator (seeded, bounded attempts, Phase 4 validation) | Not started |
-| M4 | Multiple floors and stair continuity | Not started |
+| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 1) |
+| M4 | Merged into M3 (Stage 6) on 2026-12-15; the number is not reused | — |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
 | M7 | LLM interface and fake provider: interpret notes, explain plans, propose operations | Not started |
 | M8 | App flow: requirements review, generation progress, candidates, findings, accept | Not started |
+
+### M3 stages
+
+| Stage | Scope | Status |
+|---|---|---|
+| 1 | ADR-030, request/result/limit models, envelopes for rectangular buildable areas, recursive import guard | **Tested** |
+| 2 | Rooms, walls, openings and document from a given arrangement | Not started |
+| 3 | Sizing, functional minimums, relaxation of defaults | Not started |
+| 4 | Single-floor search, quality gate, failure statuses | Not started |
+| 5 | Duplicate detection and diversity | Not started |
+| 6 | Multiple floors, internal and external stairs | Not started |
+| 7 | Tapered and irregular plots | Not started |
+| 8 | Success matrix, benchmarks, tuned limits | Not started |
+
+Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
+
+### M3 Stage 1 report (2026-12-15)
+- `app/engines/generation/layout`: `models.py` and `envelope.py`. No layouts are
+  generated, and there is no endpoint; OpenAPI, shared types and the design
+  schema are unchanged.
+- The result model refuses dishonest results: a failed search cannot claim a
+  proof, a stopped search must name its limit, and anything but success needs
+  a reason.
+- Envelopes work at any rotation and run along the plot's front. A property test
+  asks Phase 4 whether walls on the envelope stay in the buildable area.
+- The import guard scanned only the top folder; it now covers subpackages, with a
+  test that a forbidden import in one is found.
+- Found while testing, all fixed in `envelope.py`: rotation noise cost 1 mm of
+  envelope; an angle taken from a short, rounded front edge made long plots look
+  skewed; and Phase 4 can list one corner of a rotated buildable area twice,
+  which hid the rectangle (36 of 3,000 realistic rotated plots; now 0). Phase 4
+  itself is unchanged.
+
+- Verified: 453 backend tests pass (405 before the M2 follow-up); Ruff, Pyright
+  strict, `api:check` and `schema:check` are clean. 12,000 further random rotated
+  plots (not in the suite) each gave an envelope.
+
+### M2 follow-up (2026-12-15)
+- `evaluate_candidate` accepts an analysis from `analyze_candidate`, so the
+  generator analyses each design once. An analysis of another design, or of one
+  changed since, is refused.
+- Opposite windows (north and south, east and west) now count as cross
+  ventilation. The check compared wall angles, not the directions windows face.
 
 ### M2 report (2026-12-15)
 - `app/engines/generation/scoring.py`: 25 rules with stable ids, checks with

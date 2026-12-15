@@ -1,6 +1,8 @@
 """Requirements normalisation: brief + preferences + site → programme."""
 
+import ast
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -568,11 +570,8 @@ def test_normalisation_is_deterministic_and_sorted() -> None:
     assert Counter(i.severity for i in p.issues)[Severity.ERROR] == 1
 
 
-def test_generation_engine_imports_no_llm_network_or_database_code() -> None:
-    """The deterministic engine may use the geometry engine, but no I/O (ADR-027)."""
-    import ast
-    from pathlib import Path
-
+def _forbidden_imports(package: Path) -> list[str]:
+    """Imports outside the allowed list in ``package`` and all its subpackages."""
     allowed = (
         "__future__",
         "collections",
@@ -586,8 +585,8 @@ def test_generation_engine_imports_no_llm_network_or_database_code() -> None:
         "app.engines",
         "app.schemas",
     )
-    package = Path(__file__).resolve().parents[2] / "app" / "engines" / "generation"
-    for path in sorted(package.glob("*.py")):
+    found: list[str] = []
+    for path in sorted(package.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
@@ -595,7 +594,23 @@ def test_generation_engine_imports_no_llm_network_or_database_code() -> None:
                 names = [node.module or ""]
             else:
                 continue
-            for name in names:
-                assert any(name == a or name.startswith(a + ".") for a in allowed), (
-                    f"{path.name}: {name}"
-                )
+            found += [
+                f"{path.relative_to(package).as_posix()}: {name}"
+                for name in names
+                if not any(name == a or name.startswith(a + ".") for a in allowed)
+            ]
+    return found
+
+
+def test_generation_engine_imports_no_llm_network_or_database_code() -> None:
+    """The deterministic engine may use the geometry engine, but no I/O (ADR-027)."""
+    package = Path(__file__).resolve().parents[2] / "app" / "engines" / "generation"
+    assert (package / "layout" / "models.py").exists()
+    assert _forbidden_imports(package) == []
+
+
+def test_the_import_guard_sees_subpackages(tmp_path: Path) -> None:
+    (tmp_path / "layout").mkdir()
+    (tmp_path / "ok.py").write_text("import math\n", encoding="utf-8")
+    (tmp_path / "layout" / "bad.py").write_text("import random, httpx\n", encoding="utf-8")
+    assert _forbidden_imports(tmp_path) == ["layout/bad.py: random", "layout/bad.py: httpx"]
