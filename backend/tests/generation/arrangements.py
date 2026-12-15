@@ -1,0 +1,127 @@
+"""Hand-written arrangements for the layout realiser (M3 Stage 2).
+
+``house`` is a one-floor, two-bedroom home on a 12 x 18 m plot. Its rear is
+stepped on purpose: rooms with sides that are partly shared and partly outside,
+walls that meet in tees, and a notch between two rooms.
+"""
+
+from __future__ import annotations
+
+from app.engines.generation.layout.arrangement import Arrangement
+from app.engines.generation.layout.envelope import Envelope, rectangular_envelopes
+from app.engines.generation.layout.models import LayoutRequest
+from app.engines.generation.layout.realise import realise
+from app.engines.geometry import analyze_site
+from app.engines.geometry import polygon as pg
+from app.schemas.design.models import DesignDocument
+from tests.geometry.builders import Raw, rect, site
+
+GROUND: Raw = {"level": 0, "name": "Ground floor", "heightMm": 3000}
+BRIEF: Raw = {
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "attachedBathrooms": 1,
+    "dining": "with_living",
+    "parking": {"cars": 0},
+}
+
+
+def room(rid: str, name: str, rtype: str, x: int, y: int, w: int, d: int) -> Raw:
+    return {
+        "id": rid, "name": name, "type": rtype, "xMm": x, "yMm": y, "widthMm": w, "depthMm": d,
+    }  # fmt: skip
+
+
+def door(room_id: str, to: str, width: int = 900, **extra: object) -> Raw:
+    return {
+        "roomId": room_id, "to": to, "kind": "door", "widthMm": width, "heightMm": 2100, **extra,
+    }  # fmt: skip
+
+
+def entrance(room_id: str, side: str = "front", **extra: object) -> Raw:
+    return door(room_id, "outside", 1000, side=side, mainEntrance=True, **extra)
+
+
+def window(room_id: str, side: str, width: int = 1500, **extra: object) -> Raw:
+    return {
+        "roomId": room_id, "side": side, "kind": "window", "widthMm": width, "heightMm": 1200,
+        "sillMm": 900, **extra,
+    }  # fmt: skip
+
+
+def house() -> Raw:
+    return {
+        "rooms": [
+            room("living-1", "Living room", "living", 0, 0, 5200, 4500),
+            room("kitchen-1", "Kitchen", "kitchen", 5200, 0, 3570, 4500),
+            room("gen-corridor-L0-1", "Corridor", "corridor", 0, 4500, 8770, 1200),
+            room("bedroom-2", "Bedroom 2", "bedroom", 0, 5700, 3500, 3800),
+            room("bathroom-2", "Common bathroom", "bathroom", 3500, 5700, 1800, 2500),
+            room("master_bedroom-1", "Master bedroom", "master_bedroom", 5300, 5700, 3470, 4400),
+            room("bathroom-1", "Master bedroom bathroom", "bathroom", 6770, 10100, 2000, 2300),
+        ],
+        "openings": [
+            entrance("living-1", offsetMm=3600),
+            {**door("living-1", "kitchen-1", 1500), "kind": "passage"},
+            {**door("living-1", "gen-corridor-L0-1", 1200), "kind": "passage"},
+            door("bedroom-2", "gen-corridor-L0-1", offsetMm=2300),
+            door("bathroom-2", "gen-corridor-L0-1", 750),
+            door("master_bedroom-1", "gen-corridor-L0-1", offsetMm=300),
+            door("bathroom-1", "master_bedroom-1", 750),
+            window("living-1", "front", 1800, offsetMm=900),
+            window("living-1", "left"),
+            window("kitchen-1", "front", 1200),
+            window("kitchen-1", "right", 1200),
+            window("gen-corridor-L0-1", "left", 600),
+            window("bedroom-2", "left"),
+            window("bedroom-2", "rear"),
+            window("bathroom-2", "rear", 600, heightMm=600, sillMm=1500),
+            window("master_bedroom-1", "right"),
+            window("master_bedroom-1", "rear", 900),
+            window("bathroom-1", "right", 600, heightMm=600, sillMm=1500),
+        ],
+    }
+
+
+def house_with_parking() -> Raw:
+    """``house`` with an open-sided bay (too small for a car) before a shorter kitchen."""
+    doc = house()
+    kitchen = next(r for r in doc["rooms"] if r["id"] == "kitchen-1")
+    kitchen.update(yMm=5600 - 2900, depthMm=2900)
+    for r in doc["rooms"]:
+        if r["id"] not in ("living-1", "kitchen-1"):
+            r["yMm"] += 1100
+        elif r["id"] == "living-1":
+            r["depthMm"] += 1100
+    doc["rooms"].append(room("parking-1", "Parking", "parking", 5200, 0, 3570, 2700))
+    doc["openings"] = [
+        o for o in doc["openings"] if (o["roomId"], o.get("side")) != ("kitchen-1", "front")
+    ]
+    return doc
+
+
+def make_request(raw_site: Raw | None = None, floors: int = 1, **extra: object) -> LayoutRequest:
+    levels = [{**GROUND, "level": i} for i in range(floors)]
+    inputs = {"requirements": BRIEF, "floors": levels, "site": raw_site or site()}
+    return LayoutRequest.model_validate({"inputs": inputs, **extra})
+
+
+def rotated_site(degrees: float, north: float) -> Raw:
+    raw = site(north_angle=north)
+    turned = pg.rotate([(p["x"], p["y"]) for p in rect(0, 0, 12200, 18600)], degrees)
+    return {**raw, "boundary": [{"x": x, "y": y} for x, y in turned]}
+
+
+def envelope_of(request: LayoutRequest) -> Envelope:
+    assert request.inputs.site is not None
+    [envelope] = rectangular_envelopes(
+        analyze_site(request.inputs.site),
+        request.defaults.exterior_wall_thickness_mm,
+        request.limits,
+    )
+    return envelope
+
+
+def build(arrangement: Raw, request: LayoutRequest | None = None) -> DesignDocument:
+    request = request or make_request()
+    return realise(request, envelope_of(request), Arrangement.model_validate(arrangement))

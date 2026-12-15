@@ -3,6 +3,9 @@
 ## Running tests
 
 ```bash
+# Draw the hand-written layouts for review by eye (from backend/)
+python -m tests.generation.draw OUT_DIR
+
 # Backend (from backend/, venv active). Needs Postgres: `pnpm infra:up`.
 python -m pytest            # unit, API, database, migration and geometry tests
 python -m pytest tests/geometry   # geometry engine only (no database needed)
@@ -84,7 +87,7 @@ Application commits become savepoint releases inside that transaction. Point
 the tests at another server with `ARCHNOVA_TEST_DATABASE_URL`. If Postgres is
 unreachable, the run stops with a message instead of failing test by test.
 
-## Backend and schema suites: 453 backend tests + 5 Node tests
+## Backend and schema suites: 506 backend tests + 5 Node tests
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -113,6 +116,7 @@ unreachable, the run stops with a message instead of failing test by test.
 | `generation/test_programme.py` | 31 | brief → rooms (ids, names, attached bathrooms, dining arrangements, parking); programme satisfies the geometry engine's brief check (property); defaults optional and replaced per kind; preferences never made mandatory (property); duplicates refused; every conflict code; buildable capacity from Phase 4; Vastu only when enabled; determinism; no I/O imports in the package or its subpackages (Shapely allowed; network, database and LLM blocked) |
 | `generation/test_scoring.py` | 44 | rule ids pinned and own rules never mandatory; each hard constraint (missing or wrong-type room, attached bathroom, staircase, geometry errors, mandatory sizes, placements, construction, relations, privacy, accessibility); every relationship rule incl. cross-floor; mandatory target tolerance; unique check ids for repeated daylight preferences; unevaluated checks; overrides limited to ArchNova rules; partial criterion weights merged; ranking deterministic, order-independent and tie-broken by id; properties: no score lifts an infeasible candidate (random scores; real candidates with random weights, overrides and order); a supplied analysis gives the same score without a second one, and another or changed design's is refused; cross ventilation by the direction windows face, whichever way walls are drawn |
 | `generation/test_layout.py` | 30 | M3 Stage 1: limits lowered but never raised; a request needs a site; every result status, and combinations that would mislead refused; relaxations stop at the functional minimum; envelopes for each front, split areas, holes and unsupported shapes; property: on any rotated rectangle, Phase 4 finds the envelope's walls inside the buildable area |
+| `generation/test_realise.py` | 53 | M3 Stage 2: whole houses with nothing for Phase 4 to report, on straight and rotated plots; exact wall lists (shared once, run through, split at crossings and where they turn outside); exact clear areas; opening position, hinge and swing; every refusal and its id; identical output for any input order, process and hash seed; property: random staggered layouts have no errors, gaps or stray walls, and each refusal is a collision Phase 4 confirms |
 | `test_generation_api.py` | 4 | `POST /generation/normalize`: programme shape, determinism, conflicts as 200 with `feasible: false`, 422 for invalid input, 401 |
 | `packages/design-schema/test/schema.test.mjs` | 5 | JSON Schema accepts fixtures and rejects malformed documents |
 

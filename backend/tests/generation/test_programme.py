@@ -578,7 +578,9 @@ def _forbidden_imports(package: Path) -> list[str]:
         "dataclasses",
         "enum",
         "hashlib",
+        "itertools",
         "math",
+        "re",
         "typing",
         "pydantic",
         "shapely",  # pure geometry, used by candidate scoring

@@ -177,7 +177,7 @@ Current as of Phase 4 (2026-12-08).
 ## Floor-plan generation (Phase 5, in progress)
 
 - **Only requirements normalisation (M1), candidate scoring (M2) and the
-  groundwork of the generator (M3 Stage 1) exist.**
+  groundwork of the generator (M3 Stages 1-2) exist.**
   No layouts are generated yet, and the app does not show the programme.
   Scoring has no API endpoint; it ranks designs that something else supplies.
 - **Scoring needs programme room ids.** A candidate's rooms must use the
@@ -186,6 +186,13 @@ Current as of Phase 4 (2026-12-08).
 - **Working envelopes exist only for rectangular buildable areas**, at any
   rotation. Tapered, L-shaped and other areas, and areas with a hole, have none
   until M3 Stage 7.
+- **Realising an arrangement** (M3 Stage 2) covers one floor of rectangular rooms.
+  Balconies and terraces are refused until parapets exist (Stage 6). Parking and
+  gardens are open towards the outside, with no columns or roof edge. Door swings
+  are not checked against each other or against furniture.
+  `maxRoomCorners` is not enforced yet.
+- A courtyard or light shaft is simply a space with no room in it; nothing yet
+  checks that it is large enough or drained.
 - **Non-slicing layouts will not be supported** (ADR-030), so a failed search is
   never proof that no layout exists.
 - **A Phase 4 error about the site itself** (for example, setbacks that meet across

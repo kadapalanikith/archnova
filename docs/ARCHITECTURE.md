@@ -1,7 +1,7 @@
 # ArchNova — Architecture
 
 Status: **Phases 0–4 built** (foundation, website, backend, app, geometry
-engine); **Phase 5 in progress** (M1, M2 and M3 Stage 1 built; no layouts yet). Sections marked *planned* describe intended design that has not been
+engine); **Phase 5 in progress** (M1, M2 and M3 Stages 1-2 built; nothing generates layouts yet). Sections marked *planned* describe intended design that has not been
 built yet. See `DEVELOPMENT_PROGRESS.md` for status.
 
 ## 1. System overview
@@ -97,9 +97,10 @@ Built so far (M1, M2): `app/engines/generation` turns the brief
 (`BuildingRequirements`), structured `DesignPreferences`, the floors and the
 optional site into a `Programme` (`POST /generation/normalize`, ADR-027).
 M2 (`scoring.py`, ADR-029) evaluates and ranks candidate designs against that
-programme; it has no endpoint and generates nothing. M3 Stage 1
-(`generation/layout`, ADR-030) has the generator's request, result and limit
-models and the working envelope of rectangular buildable areas. The remaining
+programme; it has no endpoint and generates nothing. M3 Stages 1 and 2
+(`generation/layout`, ADR-030) have the generator's request, result and limit
+models, the working envelope of rectangular buildable areas, and `realise`,
+which turns an arrangement someone else decided into a design document. The remaining
 milestones are listed in `DEVELOPMENT_PROGRESS.md`: the rest of the
 generator, generation jobs and candidate acceptance, the Vastu layer, the LLM
 interface and the app flow.
@@ -494,6 +495,11 @@ past a mandatory size. No random placement, and no LLM.
 - **External stairs** are a stair room on the outer boundary with its own outside
   door, inside the buildable area and joined to every floor it serves. One is
   used only when the brief asks for it or as an openly labelled alternative.
+- **Realisation** (Stage 2) is separate from search. An `Arrangement` states every
+  room rectangle and opening in whole millimetres in the envelope's axes; `realise`
+  derives one wall per stretch between rooms or to the outside, hosts the
+  openings and builds the document. It changes and drops nothing: what cannot
+  be built raises `ArrangementError` with all reasons (`arrangement.*` ids).
 - The generator takes M1's inputs, not its programme, which omits the site and
   whether parking is covered. Walls are never marked load-bearing.
 

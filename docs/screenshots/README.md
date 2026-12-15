@@ -42,3 +42,15 @@ because the app scrolls inside the page rather than the document.
 | Requirements | [app-requirements-1440](app-requirements-1440.jpg) | [app-requirements-390](app-requirements-390.jpg) |
 | Workspace | [app-workspace-1440](app-workspace-1440.jpg) | [app-workspace-390](app-workspace-390.jpg) |
 | Version history | [app-history-1440](app-history-1440.jpg) | [app-history-390](app-history-390.jpg) |
+
+# Generated geometry (Phase 5 M3)
+
+Hand-written arrangements turned into design documents, drawn from the document
+alone by `python -m tests.generation.draw OUT_DIR` (from `backend/`) and captured
+in Chrome. ArchNova chose none of these layouts. Dark walls are exterior, red
+ones have a room on both sides, the red door is the main entrance.
+
+| Plan | Image |
+|---|---|
+| Two-bedroom house | [m3-stage2-house](m3-stage2-house.png) |
+| The same with open parking, plot turned 25°, north at 40° | [m3-stage2-parking-rotated](m3-stage2-parking-rotated.png) |

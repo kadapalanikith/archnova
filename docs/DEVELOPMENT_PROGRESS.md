@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-15 (Phase 5, M3 Stage 1)
+Last updated: 2026-12-15 (Phase 5, M3 Stage 2)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 1 of 8) |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 2 of 8) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -68,7 +68,7 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
 | M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
-| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 1) |
+| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 2) |
 | M4 | Merged into M3 (Stage 6) on 2026-12-15; the number is not reused | — |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
@@ -80,7 +80,7 @@ user's own preferences, with no traditional rules shipped.
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | ADR-030, request/result/limit models, envelopes for rectangular buildable areas, recursive import guard | **Tested** |
-| 2 | Rooms, walls, openings and document from a given arrangement | Not started |
+| 2 | Rooms, walls, openings and document from a given arrangement | **Tested** |
 | 3 | Sizing, functional minimums, relaxation of defaults | Not started |
 | 4 | Single-floor search, quality gate, failure statuses | Not started |
 | 5 | Duplicate detection and diversity | Not started |
@@ -89,6 +89,27 @@ user's own preferences, with no traditional rules shipped.
 | 8 | Success matrix, benchmarks, tuned limits | Not started |
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
+
+### M3 Stage 2 report (2026-12-15)
+- `layout/arrangement.py` (input model and room checks), `walls.py`,
+  `openings.py`, `realise.py`. One floor, rectangular envelopes. No search, sizing
+  or quality gate, and no endpoint; the design schema, OpenAPI, Phase 4 and M2 are
+  unchanged.
+- Rooms and walls take coordinates from one table, so shared corners are
+  identical numbers. Where a wall's thickness changes along a room's side the
+  room gets an extra corner, which keeps Phase 4's clear area exact.
+- Found by property and fuzz tests: rooms out of line by less than the walls'
+  thickness make unjoined wall bodies collide. These are refused
+  (`arrangement.walls_collide`); a property test confirms each refusal against
+  Phase 4. 12,000 further random arrangements with notches, courtyards and
+  parking (not in the suite) gave 10,270 designs with no Phase 4 errors; the
+  others were refused or had no possible entrance.
+- Reviewed by eye: `docs/screenshots/m3-stage2-*.png`. No gaps, overlaps, doubled
+  walls, misplaced openings or cut-off rooms.
+- Time: 1.4 ms for a 7-room house and 3.8 ms for 24 rooms (Phase 4 takes about
+  22 ms for the house).
+- Verified: 506 backend tests and 50 app tests pass; Ruff, Pyright strict,
+  `api:check`, `schema:check` and the app's lint and types are clean.
 
 ### M3 Stage 1 report (2026-12-15)
 - `app/engines/generation/layout`: `models.py` and `envelope.py`. No layouts are
