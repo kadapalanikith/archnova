@@ -36,7 +36,7 @@ from tests.generation.candidates import (
     programme,
     remove,
 )
-from tests.geometry.builders import find
+from tests.geometry.builders import find, grid_house, wall
 
 
 def score(prog: Programme, doc: Raw, config: Raw | None = None) -> CandidateScore:
@@ -640,6 +640,94 @@ def test_mandatory_target_area_is_met_within_tolerance() -> None:
         firm = programme(preferences={"sizes": [target]})
         result = score(firm, good_house(firm))
         assert ("size.target_area" not in hard_rules(result)) is feasible, offset
+
+
+@pytest.mark.parametrize("reverse_walls", [False, True])
+@pytest.mark.parametrize(
+    ("walls", "met"),
+    [
+        ("ns", True),  # opposite
+        ("ew", True),  # opposite
+        ("ne", True),
+        ("sw", True),
+        ("n", False),
+        ("nn", False),  # two windows, one direction
+        ("ee", False),
+    ],
+)
+def test_cross_ventilation_compares_the_directions_windows_face(
+    walls: str, met: bool, reverse_walls: bool
+) -> None:
+    prog = programme(
+        {"bedrooms": 0, "bathrooms": 0, "attachedBathrooms": 0},
+        {
+            "daylight": [
+                {"roomTypes": ["living"], "need": "cross_ventilation", "priority": "mandatory"}
+            ]
+        },
+        floors=1,
+    )
+    doc = grid_house(cols=(5000,), rows=(5000,), floors=1, stair_cell=(9, 9))
+    floor = doc["building"]["floors"][0]
+    floor["rooms"][0].update({"id": "living-1", "type": "living"})
+    floor["openings"] = [
+        {
+            "id": f"win-{i}",
+            "wallId": f"L0-ext-{side}",
+            "kind": "window",
+            "offsetMm": 500 + 2000 * i,
+            "widthMm": 1000,
+            "heightMm": 1200,
+            "sillHeightMm": 900,
+        }
+        for i, side in enumerate(walls)
+    ]
+    if reverse_walls:  # the drawing direction of one wall must not matter
+        wall = find(doc, f"L0-ext-{walls[0]}")
+        wall["start"], wall["end"] = wall["end"], wall["start"]
+    assert satisfaction(score(prog, doc), "daylight.cross_ventilation") == [1.0 if met else 0.0]
+
+
+def test_windows_facing_the_same_way_from_two_walls_do_not_cross_ventilate() -> None:
+    """An L-shaped room with north windows in two parallel, stepped-back walls."""
+    prog = programme(
+        {"bedrooms": 0, "bathrooms": 0, "attachedBathrooms": 0},
+        {
+            "daylight": [
+                {"roomTypes": ["living"], "need": "cross_ventilation", "priority": "strong"}
+            ]
+        },
+        floors=1,
+    )
+    doc = grid_house(cols=(6000,), rows=(6000,), floors=1, stair_cell=(9, 9))
+    floor = doc["building"]["floors"][0]
+    corners = [(0, 0), (6000, 0), (6000, 3000), (3000, 3000), (3000, 6000), (0, 6000)]
+    corners = [(x + 2000, y + 4000) for x, y in corners]
+    floor["rooms"][0].update(
+        {"id": "living-1", "type": "living", "boundary": [{"x": x, "y": y} for x, y in corners]}
+    )
+    floor["walls"] = [
+        wall(f"w{i}", a, b, "exterior")
+        for i, (a, b) in enumerate(zip(corners, corners[1:] + corners[:1], strict=True))
+    ]
+    # w2 and w4 both face north; draw one of them the other way round.
+    floor["walls"][4]["start"], floor["walls"][4]["end"] = (
+        floor["walls"][4]["end"],
+        floor["walls"][4]["start"],
+    )
+    floor["openings"] = [
+        {
+            "id": f"win-{i}",
+            "wallId": f"w{i}",
+            "kind": "window",
+            "offsetMm": 1000,
+            "widthMm": 1000,
+            "heightMm": 1200,
+            "sillHeightMm": 900,
+        }
+        for i in (2, 4)
+    ]
+    assert satisfaction(score(prog, doc), "daylight.cross_ventilation") == [0.0]
 
 
 def test_repeated_daylight_preferences_keep_check_ids_unique() -> None:

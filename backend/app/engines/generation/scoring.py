@@ -23,7 +23,8 @@ from enum import StrEnum
 from typing import Self
 
 from pydantic import Field, field_validator, model_validator
-from shapely.geometry import LineString, Polygon
+from shapely import make_valid
+from shapely.geometry import LineString, Point, Polygon
 
 from app.engines.generation.preferences import DaylightNeed, Priority, Relation
 from app.engines.generation.programme import (
@@ -41,6 +42,7 @@ from app.engines.geometry.models import (
     OpeningGeometry,
     RoomGeometry,
 )
+from app.engines.geometry.tolerance import SIDE_PROBE_MM
 from app.schemas.design.models import DesignDocument, OpeningKind, RoomType
 
 MAX_CANDIDATES = 10
@@ -426,14 +428,25 @@ class _Plan:
             }
             for rid, room in self.rooms.items()
         }
-        # Room -> angles of the walls holding its exterior windows.
-        wall_angle = {w.id: w.angle_deg for f in analysis.floors for w in f.walls}
+        # Room -> plan angles its exterior windows face (outward).
+        self.walls = {w.id: w for f in analysis.floors for w in f.walls}
         self.window_angles: dict[str, list[float]] = {}
         for o in self.openings:
             if o.kind is OpeningKind.WINDOW and "outside" in o.connects:
                 for rid in o.connects:
                     if rid != "outside":
-                        self.window_angles.setdefault(rid, []).append(wall_angle[o.wall_id])
+                        self.window_angles.setdefault(rid, []).append(self._facing(o, rid))
+
+    def _facing(self, window: OpeningGeometry, room_id: str) -> float:
+        """The direction from the room out through the window, in plan degrees."""
+        wall = self.walls[window.wall_id]
+        left = math.radians(wall.angle_deg + 90)
+        reach = wall.thickness_mm / 2 + SIDE_PROBE_MM  # where Phase 4 looks for the room
+        probe = Point(
+            window.center.x + reach * math.cos(left), window.center.y + reach * math.sin(left)
+        )
+        room = make_valid(Polygon([(p.x, p.y) for p in self.boundary[room_id]]))
+        return wall.angle_deg + (-90 if room.covers(probe) else 90)
 
     def of_type(self, types: Iterable[RoomType]) -> list[RoomGeometry]:
         wanted = set(types)
@@ -803,9 +816,8 @@ class _Evaluator:
         angles = self.plan.window_angles.get(room_id, [])
         if need is DaylightNeed.EXTERIOR_WINDOW:
             return bool(angles)
-        return any(
-            min(abs(a - b) % 180, 180 - abs(a - b) % 180) >= 45 for a in angles for b in angles
-        )
+        # Rounded: wall angles carry 3 decimals, and exactly 45 degrees counts.
+        return any(abs(round((a - b + 180) % 360 - 180, 3)) >= 45 for a in angles for b in angles)
 
     def accessibility(self) -> None:
         pref = self.programme.accessibility
