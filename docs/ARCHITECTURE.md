@@ -438,6 +438,9 @@ programme item and rule becomes a **check** with a stable `(ruleId, key)`.
   per-criterion scores, all checks, and the rule catalogue with titles and
   descriptions. A check that cannot be evaluated yet (step-free entrance) is
   shown with `evaluated: false` and counts neither for nor against.
+- **One analysis per candidate.** `analyze_candidate` returns the Phase 4
+  analysis tied to a digest of the design; `evaluate_candidate` accepts it and
+  refuses it if it came from another design or the design changed since.
 - Rule ids are stable (pinned by a test); renaming one is a breaking change.
 
 Revisit when M3 shows the order or weights produce poor choices in practice,

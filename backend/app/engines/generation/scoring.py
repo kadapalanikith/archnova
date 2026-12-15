@@ -15,8 +15,10 @@ No preference score can make up for a hard violation. Pure and deterministic.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Iterable
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Self
 
@@ -900,14 +902,43 @@ class _Evaluator:
         return sorted(self.checks, key=lambda c: (c.rule_id, c.key))
 
 
+def _digest(design: DesignDocument) -> str:
+    return hashlib.sha256(design.model_dump_json().encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class CandidateAnalysis:
+    """A Phase 4 analysis tied to the design it came from. Build it with
+    :func:`analyze_candidate`, so the pairing is never the caller's claim."""
+
+    design_digest: str
+    analysis: DesignAnalysis
+
+
+def analyze_candidate(candidate: Candidate) -> CandidateAnalysis:
+    """Analyse once, then inspect the result and pass it to :func:`evaluate_candidate`."""
+    analysis = analyze_design(candidate.design)  # raises DesignTooLargeError past the budget
+    return CandidateAnalysis(_digest(candidate.design), analysis)
+
+
 def evaluate_candidate(
     programme: Programme,
     candidate: Candidate,
     config: ScoringConfig | None = None,
+    analyzed: CandidateAnalysis | None = None,
 ) -> CandidateScore:
-    """Evaluate one candidate (rank is 1 until :func:`rank_candidates` orders them)."""
+    """Evaluate one candidate (rank is 1 until :func:`rank_candidates` orders them).
+
+    ``analyzed`` avoids a second geometry analysis. ``ValueError`` if it came from
+    another design, or if the design changed since.
+    """
     config = config or ScoringConfig()
-    analysis = analyze_design(candidate.design)  # raises DesignTooLargeError past the budget
+    if analyzed is None:
+        analysis = analyze_design(candidate.design)  # raises DesignTooLargeError past the budget
+    elif analyzed.design_digest == _digest(candidate.design):
+        analysis = analyzed.analysis
+    else:
+        raise ValueError(f"the analysis is not of candidate {candidate.id!r}'s design")
     checks = _Evaluator(programme, _Plan(candidate.design, analysis), config).run()
     hard = [c for c in checks if c.priority is Priority.MANDATORY and c.evaluated and not c.met]
     weight = {Priority.STRONG: config.strong_weight, Priority.OPTIONAL: config.optional_weight}

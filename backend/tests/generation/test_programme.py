@@ -576,7 +576,9 @@ def test_generation_engine_imports_no_llm_network_or_database_code() -> None:
     allowed = (
         "__future__",
         "collections",
+        "dataclasses",
         "enum",
+        "hashlib",
         "math",
         "typing",
         "pydantic",

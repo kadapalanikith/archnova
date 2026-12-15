@@ -9,6 +9,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
+from app.engines.generation import scoring
 from app.engines.generation.preferences import Priority
 from app.engines.generation.programme import Programme, Source
 from app.engines.generation.scoring import (
@@ -19,6 +20,7 @@ from app.engines.generation.scoring import (
     Check,
     Criterion,
     ScoringConfig,
+    analyze_candidate,
     evaluate_candidate,
     order_scores,
     rank_candidates,
@@ -415,6 +417,36 @@ def test_better_relationship_scores_higher() -> None:
     assert satisfaction(with_dining, "relation.kitchen_dining") == [
         1.0
     ]  # kitchen opens to living+dining
+
+
+def test_a_supplied_analysis_gives_the_same_score_without_reanalysing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prog = programme()
+    cand = candidate(good_house(prog))
+    expected = evaluate_candidate(prog, cand)
+    analyzed = analyze_candidate(cand)
+
+    def refuse(_: object) -> None:
+        raise AssertionError("analysed twice")
+
+    monkeypatch.setattr(scoring, "analyze_design", refuse)
+    assert evaluate_candidate(prog, cand, analyzed=analyzed) == expected
+    # The same design under another id is still the same design.
+    renamed = cand.model_copy(update={"id": "other"})
+    assert evaluate_candidate(prog, renamed, analyzed=analyzed).checks == expected.checks
+
+
+def test_an_analysis_of_another_or_changed_design_is_refused() -> None:
+    prog = programme()
+    cand = candidate(good_house(prog), "a")
+    other = candidate(house(prog), "a")  # same id, no bathroom door
+    with pytest.raises(ValueError, match="not of candidate 'a'"):
+        evaluate_candidate(prog, cand, analyzed=analyze_candidate(other))
+    analyzed = analyze_candidate(cand)
+    cand.design.building.floors[0].rooms[0].boundary[0].x += 1
+    with pytest.raises(ValueError, match="not of candidate 'a'"):
+        evaluate_candidate(prog, cand, analyzed=analyzed)
 
 
 def test_feasible_candidates_always_outrank_infeasible_ones() -> None:
