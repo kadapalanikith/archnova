@@ -1,4 +1,4 @@
-"""Scoring benchmark: ``python -m tests.generation.benchmark`` (from backend/).
+"""Scoring and layout benchmarks: ``python -m tests.generation.benchmark`` (from backend/).
 
 Candidates are ``grid_house`` layouts with the programme's rooms placed in the
 cells in order (spare cells become corridors); the candidates of a set differ
@@ -14,8 +14,8 @@ by rotating that assignment, so no randomness is involved. Cases:
 
 Prints the median of several runs in milliseconds: the full ``rank_candidates``
 call, the Phase 4 geometry analysis of the same candidates alone, and scoring
-alone (``rank_candidates`` with the analyses computed beforehand). Not
-collected by pytest.
+alone (``rank_candidates`` with the analyses computed beforehand). Then the layout
+generator, in seconds, against its targets. Not collected by pytest.
 """
 
 from __future__ import annotations
@@ -29,6 +29,8 @@ from typing import Any
 from unittest.mock import patch
 
 from app.engines.generation import NormalizeRequest, Programme, normalize_requirements, scoring
+from app.engines.generation.layout.engine import generate_layouts
+from app.engines.generation.layout.models import LayoutRequest
 from app.engines.generation.scoring import (
     MAX_CANDIDATES,
     Candidate,
@@ -38,7 +40,7 @@ from app.engines.generation.scoring import (
 from app.engines.geometry import analyze_design
 from app.engines.geometry.models import DesignAnalysis
 from app.schemas.design.models import DesignDocument
-from tests.geometry.builders import grid_house
+from tests.geometry.builders import grid_house, site
 
 Raw = dict[str, Any]
 RELATIONS = ("adjacent", "connected", "near")
@@ -202,6 +204,43 @@ def scoring_only_ms(prog: Programme, cands: list[Candidate]) -> float:
         return median_ms(lambda: rank_candidates(prog, cands))
 
 
+def layouts() -> None:
+    """The layout generator against its targets: small under 3 s, medium under 6 s."""
+    small: Raw = {**SMALL, "dining": "with_living"}
+    utility: Raw = {"additionalRooms": [{"type": "utility"}, {"type": "pooja"}]}
+    cases: dict[str, tuple[Raw, Raw]] = {
+        "small: 2 bed, 12 x 18 m": (small, site(12000, 18000)),
+        "small: 2 bed, dining, car, 12 x 18 m": (
+            {**SMALL, "parking": {"cars": 1}},
+            site(12000, 18000),
+        ),
+        "small: 2 bed, narrow, 7 x 22 m": (small, site(7000, 22000, (2000, 1000, 1500, 1000))),
+        "medium: 3 bed, car, 15 x 20 m": (
+            {**MEDIUM, "bedrooms": 3, "bathrooms": 3},
+            site(15000, 20000),
+        ),
+        "medium: 4 bed, car, 16 x 24 m": ({**MEDIUM, **utility}, site(16000, 24000)),
+        "beyond targets: 2 bed, 25 x 30 m": (small, site(25000, 30000)),
+        "beyond targets: 8 bed, 2 cars, 24 x 30 m": (
+            {"bedrooms": 8, "bathrooms": 8, "attachedBathrooms": 4, "parking": {"cars": 2}},
+            site(24000, 30000),
+        ),
+    }
+    print(f"\n{'layouts':42} {'result':>22} {'found':>5} {'best':>6}   median s")
+    for name, (brief, plot) in cases.items():
+        floors = [{"level": 0, "name": "Ground floor", "heightMm": 3000}]
+        request = LayoutRequest.model_validate(
+            {"inputs": {"requirements": brief, "floors": floors, "site": plot}}
+        )
+        result = generate_layouts(request)
+        seconds = median_ms(lambda r=request: generate_layouts(r), runs=3) / 1000
+        best = max((c.score.preference_score for c in result.candidates), default=0)
+        print(
+            f"{name:42} {result.status.value:>22} {len(result.candidates):>5} {best:>6.1f} "
+            f"{seconds:>10.2f}"
+        )
+
+
 def main() -> None:
     header = f"{'case':36} {'rooms':>5} {'rels':>4} {'checks':>6} {'rank':>8} {'analyze':>8}"
     print(header + f" {'scoring':>8} {'per cand':>8}   (median ms)")
@@ -215,6 +254,7 @@ def main() -> None:
             f"{name:36} {rooms:>5} {len(prog.relations):>4} {checks:>6} {rank:>8.1f} "
             f"{analyze:>8.1f} {only:>8.1f} {rank / len(cands):>8.1f}"
         )
+    layouts()
 
 
 if __name__ == "__main__":

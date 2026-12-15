@@ -176,13 +176,32 @@ Current as of Phase 4 (2026-12-08).
 
 ## Floor-plan generation (Phase 5, in progress)
 
-- **Only requirements normalisation (M1), candidate scoring (M2) and the
-  groundwork of the generator (M3 Stages 1-3) exist.**
-  No layouts are generated yet, and the app does not show the programme.
-  Scoring has no API endpoint; it ranks designs that something else supplies.
+- **Layouts are generated for one ground floor only (M3 Stage 4), and only from
+  Python.** There is no API endpoint or screen for the generator or the scoring.
+- **Refused as `unsupported`**: more than one floor, balconies, a brief without a
+  living room, more than 23 rooms, and plots with no rectangular buildable part.
+- **Rooms are rectangles** in bands. Interlocking plans, L-shaped rooms and houses
+  around a courtyard are never tried. The gate accepts a courtyard, but the search
+  never makes one.
+- **The gate's values are ArchNova heuristics**, not building-code rules, and no
+  architect has confirmed them (window area, open ground, room proportions).
+- **Large briefs can stop at a work limit** (`max_search_steps`) with fewer layouts
+  than asked for. With four or more bedrooms this is common. The result says so.
+- **Plans can have weak points the score only marks down or does not see**: a common
+  bathroom behind another may have no window, some bedrooms are long and narrow
+  (up to 2.5 to 1), and doors may swing into each other. The main entrance is on the
+  front, left or right, never the rear.
+- **A corridor whose end wall has a small step** can be refused as too narrow. The
+  width measure counts the shallow niche beside the step. It errs on the safe side.
+- **Area limits** use the outline of the house, including steps in it, so a limit
+  can leave a little area unused.
+- **Sizing may miss a layout** whose workable depth lies in a range narrower than an
+  eighth of it. It never accepts one that does not fit.
+- The 0.25 difference between offered layouts is a starting value until Stage 5.
+- **Areas and lengths are compared with a tolerance** of 1 mm and 0.01 m².
 - **Scoring needs programme room ids.** A candidate's rooms must use the
   programme's ids (`bedroom-2`, …); a room with another id counts as missing.
-  The M3 generator must produce these ids.
+  The M3 generator uses them.
 - **Working envelopes exist only for rectangular buildable areas**, at any
   rotation. Tapered, L-shaped and other areas, and areas with a hole, have none
   until M3 Stage 7.
@@ -194,7 +213,6 @@ Current as of Phase 4 (2026-12-08).
 - **Functional minimum sizes are ArchNova heuristics**, not building-code
   requirements, and no architect has confirmed them. Kitchen, pooja and custom
   room are the least certain. Meeting them is not compliance with anything.
-- Room sizing (M3 Stage 3) is not connected to a search or an endpoint yet.
 - **Combined rooms have no size preference of their own.** A size for `living` or
   `kitchen` also applies to the room that holds the dining area. With two living
   rooms, the one with dining and the one without cannot be given different sizes.
@@ -213,7 +231,8 @@ Current as of Phase 4 (2026-12-08).
   never proof that no layout exists.
 - **A Phase 4 error about the site itself** (for example, setbacks that meet across
   part of the plot) is a hard violation in M2 for every candidate, even when
-  another part is buildable.
+  another part is buildable. The generator therefore refuses such a plot
+  (`layout.site_error`) and names what to correct.
 - **"Near" means at most one room between**, walking through doors, passages
   or open sides, on the same floor. Rooms on different floors are never
   adjacent, connected or near. A room that shares only a wall (no opening)

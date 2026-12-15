@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-15 (Phase 5, M3 Stage 3)
+Last updated: 2026-12-15 (Phase 5, M3 Stage 4)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 3 of 8) |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 4 of 8) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -68,7 +68,7 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
 | M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
-| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 3) |
+| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 4) |
 | M4 | Merged into M3 (Stage 6) on 2026-12-15; the number is not reused | — |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
@@ -82,13 +82,40 @@ user's own preferences, with no traditional rules shipped.
 | 1 | ADR-030, request/result/limit models, envelopes for rectangular buildable areas, recursive import guard | **Tested** |
 | 2 | Rooms, walls, openings and document from a given arrangement | **Tested** |
 | 3 | Sizing, functional minimums, relaxation of defaults | **Tested** |
-| 4 | Single-floor search, quality gate, failure statuses | Not started |
-| 5 | Duplicate detection and diversity | Not started |
+| 4 | Single-floor search, quality gate, failure statuses, duplicates and diversity | **Tested** |
+| 5 | Diversity calibrated on many briefs | Not started |
 | 6 | Multiple floors, internal and external stairs | Not started |
 | 7 | Tapered and irregular plots | Not started |
 | 8 | Success matrix, benchmarks, tuned limits | Not started |
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
+
+### M3 Stage 4 report (2026-12-15)
+- `generate_layouts` (`layout/engine.py`) goes from a brief and a plot to ranked
+  designs, with `search.py`, `slicing.py`, `fittings.py`, `gate.py` and `diversity.py`.
+  No endpoint. Phase 4, M2's rules and the design schema are unchanged. Generator
+  version 0.3.0.
+- Median time on the idle development machine (`python -m tests.generation.benchmark`):
+
+  | Brief and plot | Result | Time |
+  |---|---|---|
+  | 2 bedrooms, 12 x 18 m | 5 of 5 | 1.3 s |
+  | 2 bedrooms, dining room, car, 12 x 18 m | 5 of 5 | 1.8 s |
+  | 2 bedrooms, 7 x 22 m | 3 of 5 | 0.3 s |
+  | 3 bedrooms, car, 15 x 20 m | 5 of 5 | 2.7 s |
+  | 4 bedrooms, car, 16 x 24 m | 4 of 5 | 1.9 s |
+
+  The targets are 3 s (small) and 6 s (medium). With other programs keeping the
+  processor busy, the second case took 3.4 s and the fourth 4.5 s. Working out
+  sizes takes most of the time.
+- Several hundred random briefs and plots (not in the suite) gave no crash, and each
+  offered design passed Phase 4, M2 and the gate when checked again. A few of those
+  small briefs took 3 to 4.7 s and a few five-bedroom ones just over 6 s.
+- Found in review: a window right in front of another wing of the house counted as
+  daylight. Fixed in the gate.
+- Reviewed by eye: `docs/screenshots/m3-stage4-*.png`, with one refused plan.
+- Verified: 619 backend tests and 50 app tests pass; Ruff, Pyright strict,
+  `api:check`, `schema:check` and the app's lint and types are clean.
 
 ### Minimum-width correction (2026-12-15)
 - M2 took the shorter side of the bounding box as a room's width, so 5,000 x 3,150 mm

@@ -1,6 +1,8 @@
 """Layout generation (Phase 5 M3, ADR-030): programme + site → candidate designs.
 
-Built so far: the request, result and limit models; envelopes for rectangular
-buildable areas; and ``realise``, which turns an arrangement someone else
-decided into a design document. Nothing is searched or generated yet.
+``engine.generate_layouts`` makes single-floor designs on rectangular buildable
+areas. In order: ``envelope`` (where rooms may go), ``search`` with ``slicing``
+(who is next to whom, and how big), ``sizing`` (which sizes give way), ``fittings``
+(doors and windows), ``realise`` (the design document), Phase 4 and M2, ``gate``
+(good enough to offer?) and ``diversity`` (different enough to offer together?).
 """

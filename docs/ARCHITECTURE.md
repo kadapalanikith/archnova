@@ -505,17 +505,38 @@ past a mandatory size. No random placement, and no LLM.
   - `report_sizes` compares the request with what Phase 4 measured, so it gives
     final dimensions as built, with source, priority, reason and reduction.
   - The rectangle that must fit is ArchNova's width by the functional depth. A width
-    from the user is asked for on one side, separately. A
-    minimum width never implies a depth of its own. Where no depth is known
-    (corridors), the narrowest part counts.
+    from the user is asked for on one side, separately. A minimum width never
+    implies a depth of its own. Where no depth is known (corridors), the narrowest
+    part counts.
 - **Failure is not proof.** `proven_infeasible` needs a reason that rules out
   every layout. An exhausted search or budget says in the result that it
   proves nothing; the result model refuses any other combination.
+- **Search** (Stage 4). Six patterns: a corridor across the house, from front to
+  rear, behind a front hall, or along one side; and a living room that rooms open
+  from, in front or through the middle. Each is tried at up to four house widths.
+  Rooms go into bands, largest first; a branch ends when its rooms cannot fit at
+  their smallest sizes. The arrangements kept vary in pattern, then go through
+  sizing, realisation, Phase 4, M2 and the gate. Bands may end early, which steps
+  the outer wall.
+- **Gate rules** (Stage 4) are listed in `layout/gate.py` (`GATE_RULES`, 16 stable
+  ids). Values ArchNova chose, none from a building code: bedrooms and living
+  rooms need 0.8 m² of window facing 600 mm of open ground on the plot, a road, or
+  a courtyard (a garden inside the house). A neighbour's land does not count, nor
+  does another wing closer than that. Doors and passages are at least 700 mm wide.
+  A room may be at most twice the largest area asked for and 2.5 times as long as
+  wide (4.5 under 6 m²), unless the user stated its width.
+- **Errors of the plot itself** stop generation as `unsupported`
+  (`layout.site_error`), naming the Phase 4 rule to correct. M2 counts them
+  against every design, even where part of the plot is buildable, and neither
+  Phase 4 nor M2 is weakened for that.
 - **Work, not time.** `LayoutLimits` bounds sizes and steps. Its defaults are
   ceilings a request can only lower. A caller may cancel, and such a result is
   marked as not repeatable.
 - **Diversity.** Layouts that differ only in ids, or by mirroring, are one
-  layout. Fewer are returned rather than near-copies.
+  layout. Fewer are returned rather than near-copies. The distance is half the
+  share of floor area used for another room type and half the difference in which
+  types are joined; offered layouts are at least 0.25 apart. Candidate ids are
+  hashes of the geometry.
 - **Parking** stays inside the buildable area. Using setbacks needs a sourced,
   jurisdiction-specific rule pack.
 - **External stairs** are a stair room on the outer boundary with its own outside

@@ -105,8 +105,20 @@ class SizeWarning(EngineModel):
     message: str
 
 
+class LayoutPattern(StrEnum):
+    """How people move through the house: the first choice the search makes."""
+
+    CENTRAL_CORRIDOR = "central_corridor"  # corridor across, rooms before and behind it
+    FRONT_HALL = "front_hall"  # living spaces across the front, then a corridor to the rear
+    SIDE_CORRIDOR = "side_corridor"  # the same, with rooms on one side of the corridor only
+    DEEP_CORRIDOR = "deep_corridor"  # corridor from front to rear, rooms on both sides
+    LIVING_HUB = "living_hub"  # no corridor: rooms open from a living room in front
+    DEEP_LIVING_HUB = "deep_living_hub"  # no corridor: rooms on both sides of the living room
+
+
 class LayoutCandidate(EngineModel):
     design: DesignDocument
+    pattern: LayoutPattern
     score: CandidateScore = Field(description="Carries the candidate's id and rank.")
     relaxations: list[SizeRelaxation] = Field(default_factory=list[SizeRelaxation])
     size_warnings: list[SizeWarning] = Field(default_factory=list[SizeWarning])
@@ -146,10 +158,25 @@ class LayoutReason(EngineModel):
     )
 
 
+class SetAside(EngineModel):
+    """A layout that was built but is not offered, and why."""
+
+    candidate_id: str
+    pattern: LayoutPattern
+    reasons: list[LayoutReason] = Field(min_length=1)
+
+
 class LayoutResult(EngineModel):
     status: LayoutStatus
     requested: int = Field(ge=1, le=MAX_CANDIDATES)
     candidates: list[LayoutCandidate] = Field(default_factory=list[LayoutCandidate])
+    rejected: list[SetAside] = Field(
+        default_factory=list[SetAside], description="Failed the generator's quality gate."
+    )
+    excluded: list[SetAside] = Field(
+        default_factory=list[SetAside],
+        description="Good enough, but too like a better one, or more than were asked for.",
+    )
     reasons: list[LayoutReason] = Field(default_factory=list[LayoutReason])
     exhausted_limit: str | None = Field(
         default=None, description="The LayoutLimits field that stopped the search, if any."

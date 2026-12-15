@@ -98,7 +98,7 @@ def _place(
     if host is None:
         return reason("no_wall", f"{o.label}: that side is open and has no wall.", *refs)
 
-    free_lo, free_hi = s.lo + _joining(walls, s, s.lo), s.hi - _joining(walls, s, s.hi)
+    free_lo, free_hi = s.lo + joining(walls, s, s.lo), s.hi - joining(walls, s, s.hi)
     if o.offset_mm is None:
         lo = int((free_lo + free_hi - o.width_mm) // 2)
     if lo < free_lo or lo + o.width_mm > free_hi:
@@ -132,7 +132,7 @@ def _joins(s: Stretch, o: PlacedOpening) -> bool:
     )
 
 
-def _joining(walls: list[WallRun], s: Stretch, at: int) -> float:
+def joining(walls: list[WallRun], s: Stretch, at: int) -> float:
     """Half the thickness of the thickest wall meeting the stretch's line at ``at``."""
     return max(
         (

@@ -12,6 +12,7 @@ from app.engines.generation.layout.models import (
     STATUS_MEANING,
     LayoutCandidate,
     LayoutLimits,
+    LayoutPattern,
     LayoutRequest,
     LayoutResult,
     LayoutStatus,
@@ -221,7 +222,8 @@ PROOF: Raw = {**REASON, "provesInfeasible": True}
 def one() -> LayoutCandidate:
     prog = programme()
     cand = candidate(house(prog))
-    return LayoutCandidate(design=cand.design, score=evaluate_candidate(prog, cand))
+    score = evaluate_candidate(prog, cand)
+    return LayoutCandidate(design=cand.design, pattern=LayoutPattern.LIVING_HUB, score=score)
 
 
 def result(status: str, found: list[LayoutCandidate], **extra: Any) -> LayoutResult:

@@ -36,6 +36,12 @@ from app.schemas.requirements import ParkingRequirement
 
 FULL_STEPS = 4  # equal steps from a size to the smallest it may become
 
+# Design heuristics for ``Shape``, not requirements of any code.
+_LARGEST_ROOM = 2.0  # times the largest area asked for
+_LONGEST_ROOM = 2.5
+_LONGEST_SMALL_ROOM = 4.5  # bathrooms and stores are often strips
+_SMALL_ROOM_M2 = 6.0
+
 
 class Tier(IntEnum):
     """The order in which sizes give way."""
@@ -86,6 +92,37 @@ class RoomSizes:
     min_area_m2: float
     max_area_m2: float | None
     warnings: tuple[SizeWarning, ...] = ()
+
+
+@dataclass(frozen=True)
+class Shape:
+    """The largest and longest a room may get before it is no longer a sensible room.
+    An ArchNova design heuristic: M2 only lowers the score a little for such rooms."""
+
+    max_area_m2: float
+    max_ratio: float | None
+    """Longer clear side to shorter. None: the user stated a width, so it is theirs."""
+
+    def suits(self, width_mm: float, depth_mm: float) -> bool:
+        short, long = sorted((width_mm, depth_mm))
+        return width_mm * depth_mm / 1e6 <= self.max_area_m2 + AREA_TOL_M2 and (
+            self.max_ratio is None or long <= self.max_ratio * short + LENGTH_TOL_MM
+        )
+
+
+def sensible_shapes(programme: Programme) -> dict[str, Shape]:
+    """By room id. Parking is sized by its bays, and corridors are long by nature."""
+    found: dict[str, Shape] = {}
+    for room in programme.rooms:
+        areas = [t.value for t in room.sizes if t.kind is not SizeKind.MIN_WIDTH_MM]
+        if room.type is RoomType.PARKING or not areas:
+            continue
+        own_width = any(
+            t.kind is SizeKind.MIN_WIDTH_MM and t.source is Source.PREFERENCE for t in room.sizes
+        )
+        ratio = _LONGEST_SMALL_ROOM if max(areas) < _SMALL_ROOM_M2 else _LONGEST_ROOM
+        found[room.id] = Shape(_LARGEST_ROOM * max(areas), None if own_width else ratio)
+    return found
 
 
 @dataclass(frozen=True)
@@ -239,6 +276,14 @@ def demands(rooms: Iterable[RoomSizes], state: _State) -> list[RoomDemand]:
             )
         )
     return found
+
+
+def smallest_demands(rooms: list[RoomSizes]) -> list[RoomDemand]:
+    """The end of the relaxation: rooms that do not fit at these sizes never will."""
+    last = _LADDER[-1]
+    return demands(
+        rooms, {(r.room_id, i): _steps(s, last) for r in rooms for i, s in enumerate(r.sizes)}
+    )
 
 
 def relax[T](

@@ -45,10 +45,11 @@ because the app scrolls inside the page rather than the document.
 
 # Generated geometry (Phase 5 M3)
 
-Hand-written arrangements turned into design documents, drawn from the document
+Arrangements turned into design documents, drawn from the document
 alone by `python -m tests.generation.draw OUT_DIR` (from `backend/`) and captured
-in Chrome. ArchNova chose none of these layouts. Dark walls are exterior, red
-ones have a room on both sides, the red door is the main entrance.
+in Chrome. ArchNova chose none of the Stage 2 and 3 layouts and all of the Stage 4
+ones. Dark walls are exterior, red ones have a room on both sides, the red door is
+the main entrance.
 
 | Plan | Image |
 |---|---|
@@ -56,3 +57,7 @@ ones have a room on both sides, the red door is the main entrance.
 | The same with open parking, plot turned 25°, north at 40° | [m3-stage2-parking-rotated](m3-stage2-parking-rotated.png) |
 | Fixed test plan, all default sizes met | [m3-stage3-full-sizes](m3-stage3-full-sizes.png) |
 | The same on a shallow plot, seven sizes relaxed | [m3-stage3-relaxed](m3-stage3-relaxed.png) |
+| Generated: best three for 2 bedrooms, 12 x 18 m | [m3-stage4-small](m3-stage4-small.png) |
+| Generated: best three for 3 bedrooms and a car, 15 x 20 m | [m3-stage4-medium](m3-stage4-medium.png) |
+| Generated: best three for 2 bedrooms, 7 x 22 m | [m3-stage4-narrow](m3-stage4-narrow.png) |
+| Refused: the kitchen had to be apart from the living room (`gate.mandatory_unmet`) | [m3-stage4-refused](m3-stage4-refused.png) |
