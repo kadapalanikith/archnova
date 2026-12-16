@@ -9,15 +9,17 @@ from dataclasses import dataclass
 
 from app.engines.generation.layout.arrangement import ArrangementError
 from app.engines.generation.layout.diversity import (
-    DUPLICATE_DISTANCE,
     MIN_DISTANCE,
+    SAME_PLAN_DISTANCE,
     Fingerprint,
     distance,
+    distance_at_one_size,
     fingerprint,
 )
 from app.engines.generation.layout.envelope import Envelope, rectangular_envelopes
 from app.engines.generation.layout.gate import check_quality
 from app.engines.generation.layout.models import (
+    Difference,
     LayoutCandidate,
     LayoutLimits,
     LayoutReason,
@@ -121,6 +123,16 @@ class _Good:
     look: Fingerprint
 
 
+def _differences(this: _Good, others: list[_Good]) -> list[Difference]:
+    return [
+        Difference(
+            candidate_id=o.candidate.score.candidate_id, distance=distance(this.look, o.look)
+        )
+        for o in others
+        if o is not this
+    ]
+
+
 class _Run:
     def __init__(
         self,
@@ -200,7 +212,10 @@ class _Run:
         reasons = check_quality(design, analyzed.analysis, self.programme, score, sizes)
         if reasons:
             self.rejected[name] = SetAside(
-                candidate_id=name, pattern=found.pattern, reasons=reasons
+                candidate_id=name,
+                pattern=found.pattern,
+                preference_score=score.preference_score,
+                reasons=reasons,
             )
         else:
             self.good[name] = _Good(
@@ -220,40 +235,53 @@ class _Run:
     def _choose(self) -> list[LayoutCandidate]:
         """The best layout, then each next one that differs enough from all chosen."""
         chosen: list[_Good] = []
-        ranked = order_scores([g.candidate.score for g in self.good.values()])
-        for score in ranked:
+        left_out: list[tuple[_Good, LayoutReason]] = []
+        for score in order_scores([g.candidate.score for g in self.good.values()]):
             this = self.good[score.candidate_id]
-            near, closest = min(
-                ((distance(this.look, c.look), c) for c in chosen),
-                key=lambda d: d[0],
-                default=(1.0, None),
-            )
-            if closest is not None and near < MIN_DISTANCE:
-                other = closest.candidate.score.candidate_id
-                if near < DUPLICATE_DISTANCE:
-                    why = _reason("duplicate", f"The same plan as {other}, or its mirror image.")
-                else:
-                    why = _reason(
-                        "too_similar",
-                        f"Differs from the better {other} by {near:.2f}; at least "
-                        f"{MIN_DISTANCE} is needed.",
-                    )
-            elif len(chosen) == self.request.candidates:
-                why = _reason("not_needed", f"{len(chosen)} better layouts were already chosen.")
-            else:
+            why = self._why_not(this, chosen)
+            if why is None:
                 chosen.append(this)
-                continue
-            self.excluded.append(
-                SetAside(
-                    candidate_id=score.candidate_id, pattern=this.candidate.pattern, reasons=[why]
-                )
+            else:
+                left_out.append((this, why))
+        self.excluded = [
+            SetAside(
+                candidate_id=g.candidate.score.candidate_id,
+                pattern=g.candidate.pattern,
+                preference_score=g.candidate.score.preference_score,
+                differences=_differences(g, chosen),
+                reasons=[why],
             )
+            for g, why in left_out
+        ]
         return [
             g.candidate.model_copy(
-                update={"score": g.candidate.score.model_copy(update={"rank": i})}
+                update={
+                    "score": g.candidate.score.model_copy(update={"rank": i}),
+                    "differences": _differences(g, chosen),
+                }
             )
             for i, g in enumerate(chosen, 1)
         ]
+
+    def _why_not(self, this: _Good, chosen: list[_Good]) -> LayoutReason | None:
+        """Why this layout is not offered beside the better ones already chosen."""
+        for other in chosen:
+            if distance_at_one_size(this.look, other.look) < SAME_PLAN_DISTANCE:
+                return _reason(
+                    "duplicate",
+                    f"Almost the same plan as the better {other.candidate.score.candidate_id}, "
+                    "apart from room sizes or mirroring.",
+                )
+        nearest = min(_differences(this, chosen), key=lambda d: d.distance, default=None)
+        if nearest is not None and nearest.distance < MIN_DISTANCE:
+            return _reason(
+                "too_similar",
+                f"Differs from the better {nearest.candidate_id} by {nearest.distance}; at least "
+                f"{MIN_DISTANCE} is needed.",
+            )
+        if len(chosen) == self.request.candidates:
+            return _reason("not_needed", f"{len(chosen)} better layouts were already chosen.")
+        return None
 
     def _result(self, *, cancelled: bool) -> LayoutResult:
         candidates = self._choose()

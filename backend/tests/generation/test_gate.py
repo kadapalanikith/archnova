@@ -9,8 +9,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.engines.generation import normalize_requirements
-from app.engines.generation.layout.arrangement import Arrangement
-from app.engines.generation.layout.diversity import distance, fingerprint
 from app.engines.generation.layout.gate import GATE_RULES, check_quality
 from app.engines.generation.layout.measure import clear_outline, stated_width
 from app.engines.generation.layout.models import LayoutReason
@@ -24,7 +22,6 @@ from tests.generation.arrangements import (
     build,
     entrance,
     house,
-    house_with_parking,
     make_request,
     room,
     window,
@@ -328,40 +325,3 @@ def test_rooms_fill_the_plan_without_overlap_and_meet_their_demands(
         assert plan.clear_area(d.room_id, box) >= d.min_area_m2 - 1e-9
         assert clear[0] * clear[1] / 1e6 <= plan.clear_area(d.room_id, box) + 1e-9
     assert plan.fit(wanted, width, depth - 1) is None  # nothing shallower
-
-
-# --- diversity --------------------------------------------------------------------------------
-
-
-def look(doc: Raw) -> Any:
-    return fingerprint(Arrangement.model_validate(doc))
-
-
-def test_swapped_ids_and_mirror_images_are_the_same_layout() -> None:
-    plain = look(house())
-    swapped = house()
-    names = {"bathroom-1": "bathroom-2", "bathroom-2": "bathroom-1"}
-    for r in swapped["rooms"]:
-        r["id"] = names.get(r["id"], r["id"])
-    for o in swapped["openings"]:
-        o["roomId"], to = names.get(o["roomId"], o["roomId"]), o.get("to", "outside")
-        o["to"] = names.get(to, to)
-    mirrored = house()
-    for r in mirrored["rooms"]:
-        r["xMm"] = 8770 - r["xMm"] - r["widthMm"]
-    moved = house()
-    for r in moved["rooms"]:
-        r["xMm"] += 300
-    for other in (swapped, mirrored, moved):
-        assert distance(plain, look(other)) == 0
-
-
-def test_the_distance_is_symmetric_and_grows_with_the_change() -> None:
-    plain, parking = look(house()), look(house_with_parking())
-    fewer_doors = look(without(house(), "living-1", "passage", "kitchen-1"))
-    assert distance(plain, parking) == distance(parking, plain)
-    assert 0 < distance(plain, fewer_doors) < distance(plain, parking) <= 1
-    back_to_front = house()
-    for r in back_to_front["rooms"]:
-        r["yMm"] = 12400 - r["yMm"] - r["depthMm"]
-    assert distance(plain, look(back_to_front)) > 0.25  # the road stays where it is

@@ -198,7 +198,15 @@ Current as of Phase 4 (2026-12-08).
   can leave a little area unused.
 - **Sizing may miss a layout** whose workable depth lies in a range narrower than an
   eighth of it. It never accepts one that does not fit.
-- The 0.25 difference between offered layouts is a starting value until Stage 5.
+- **Some offered layouts still look related.** Two plans can share their front and
+  circulation and differ in where a bathroom or bedroom lies, if the house also has
+  another width. The proposed distance in ADR-030 would leave most of these out.
+- **Houses on narrow plots differ only in the order of rooms** along one side corridor:
+  the search has no other pattern that fits.
+- **The distance knows room types, not which bedroom owns which bathroom.** Plans that
+  differ only in that count as the same.
+- The 0.25 and 0.12 limits were calibrated on 20 briefs and judged by eye by the
+  developer, not by architects or users.
 - **Areas and lengths are compared with a tolerance** of 1 mm and 0.01 m².
 - **Scoring needs programme room ids.** A candidate's rooms must use the
   programme's ids (`bedroom-2`, …); a room with another id counts as missing.

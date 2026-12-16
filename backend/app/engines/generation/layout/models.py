@@ -116,12 +116,24 @@ class LayoutPattern(StrEnum):
     DEEP_LIVING_HUB = "deep_living_hub"  # no corridor: rooms on both sides of the living room
 
 
+class Difference(EngineModel):
+    """How far a layout is from an offered one."""
+
+    candidate_id: str
+    distance: float = Field(
+        ge=0, le=1, description="0 is the same plan, 1 has nothing in common (ADR-030)."
+    )
+
+
 class LayoutCandidate(EngineModel):
     design: DesignDocument
     pattern: LayoutPattern
     score: CandidateScore = Field(description="Carries the candidate's id and rank.")
     relaxations: list[SizeRelaxation] = Field(default_factory=list[SizeRelaxation])
     size_warnings: list[SizeWarning] = Field(default_factory=list[SizeWarning])
+    differences: list[Difference] = Field(
+        default_factory=list[Difference], description="From each other offered layout."
+    )
 
 
 class LayoutStatus(StrEnum):
@@ -163,7 +175,18 @@ class SetAside(EngineModel):
 
     candidate_id: str
     pattern: LayoutPattern
-    reasons: list[LayoutReason] = Field(min_length=1)
+    preference_score: float | None = Field(
+        default=None, description="M2's score. Null if the design was too large to score."
+    )
+    differences: list[Difference] = Field(
+        default_factory=list[Difference],
+        description="From each offered layout. Empty if the layout failed the quality gate.",
+    )
+    reasons: list[LayoutReason] = Field(
+        min_length=1,
+        description="What left it out. ``layout.too_similar`` is the diversity threshold, "
+        "``layout.duplicate`` the same plan again, ``layout.not_needed`` neither.",
+    )
 
 
 class LayoutResult(EngineModel):

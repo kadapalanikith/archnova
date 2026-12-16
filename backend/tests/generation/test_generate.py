@@ -387,7 +387,7 @@ def _rooms_of(candidate: LayoutCandidate) -> Any:
 def test_output_is_identical_in_every_process_and_input_is_untouched() -> None:
     code = (
         "from tests.generation.test_generate import *\n"
-        "print(generate_layouts(request(MEDIUM, site(15000, 20000), **few())).model_dump_json())"
+        "print(generate_layouts(request(MEDIUM, site(15000, 20000))).model_dump_json())"
     )
     outputs = {
         subprocess.run(  # noqa: S603

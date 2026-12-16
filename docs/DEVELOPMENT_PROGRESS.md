@@ -1,6 +1,6 @@
 # Development Progress
 
-Last updated: 2026-12-15 (Phase 5, M3 Stage 4)
+Last updated: 2026-12-16 (Phase 5, M3 Stage 5)
 
 Statuses: **Not started** · **In progress** · **Implemented** (code exists,
 not fully tested) · **Tested** (behaviour covered by passing tests) ·
@@ -16,7 +16,7 @@ anything yet.
 | 2 Backend foundation | DB, auth, users, projects API | **Tested** |
 | 3 Main application | Navigation, dashboard, project/plot/requirements flows | **Tested** (web; iOS/Android not run) |
 | 4 Geometry engine | Plot/room/wall geometry, setbacks, collisions, validation | **Tested** (API only; no UI yet) |
-| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 4 of 8) |
+| 5 AI floor-plan generation | Constraint extraction, layout search, ranked alternatives | **In progress** (M1, M2 tested; M3 Stage 5 of 8) |
 | 6 2D editor | Render, edit, snap, measure, undo/redo, save, export | Not started |
 | 7 Vastu intelligence | Sourced rules, direction mapping, analysis | Not started |
 | 8 AI design assistant | Chat → validated operations → preview → apply/undo | Not started |
@@ -68,7 +68,7 @@ user's own preferences, with no traditional rules shipped.
 |---|---|---|
 | M1 | Requirements normaliser: programme with priorities and sources, conflicts reported (ADR-027) | **Tested** |
 | M2 | Relationship and scoring rules registry; hard constraints before soft scores (ADR-029) | **Tested** |
-| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 4) |
+| M3 | Deterministic layout generator for one or more floors, with stairs (ADR-030), in the 8 stages below | **In progress** (Stage 5) |
 | M4 | Merged into M3 (Stage 6) on 2026-12-15; the number is not reused | — |
 | M5 | Generation runs (stored input, version, seed), job status, candidate acceptance into a version | Not started |
 | M6 | Vastu direction zones, rule-pack registry, scoring of the user's direction preferences | Not started |
@@ -83,12 +83,37 @@ user's own preferences, with no traditional rules shipped.
 | 2 | Rooms, walls, openings and document from a given arrangement | **Tested** |
 | 3 | Sizing, functional minimums, relaxation of defaults | **Tested** |
 | 4 | Single-floor search, quality gate, failure statuses, duplicates and diversity | **Tested** |
-| 5 | Diversity calibrated on many briefs | Not started |
+| 5 | Diversity calibrated on many briefs | **Tested** |
 | 6 | Multiple floors, internal and external stairs | Not started |
 | 7 | Tapered and irregular plots | Not started |
 | 8 | Success matrix, benchmarks, tuned limits | Not started |
 
 Layouts are also reviewed by eye, not only by tests, from Stage 2 on.
+
+### M3 Stage 5 report (2026-12-16)
+- One plan at two house widths no longer counts as two layouts. The agreed distance
+  and its 0.25 limit are unchanged; a revised distance is proposed in ADR-030.
+- Corrected: for houses of different widths, the mirror comparison depended on which
+  layout came first. A property test found it.
+- Every offered or left-out layout now carries its score and its distance to the
+  offered ones; the reason code says whether the diversity limit, a duplicate or
+  the number asked for left it out. Generator version 0.4.0.
+- `python -m tests.generation.calibration [OUT_DIR]`: 20 briefs, five layouts asked
+  for each. "Repeats" are offered pairs with one arrangement, by a check that uses
+  neither distance. "Before" has the mirror correction but not the new rule.
+
+  | Least distance | Offered, before / now | Briefs with 5 | Repeats, before / now | Mean distance | Mean score |
+  |---|---|---|---|---|---|
+  | 0.15 | 98 / 98 | 19 / 19 | 5 / 0 | 0.345 | 93.25 |
+  | 0.20 | 98 / 98 | 19 / 19 | 8 / 1 | 0.368 | 92.77 |
+  | **0.25** | 98 / 97 | 19 / 18 | 6 / 0 | 0.385 | 92.80 |
+  | 0.30 | 92 / 92 | 16 / 16 | 1 / 0 | 0.409 | 92.91 |
+  | 0.35 | 88 / 88 | 14 / 14 | 0 / 0 | 0.469 | 92.61 |
+
+  Means are for the current rule. No offered design had a Phase 4 error. Choosing
+  takes about 15 ms; generating takes 0.5 to 4.6 s, as before.
+- Reviewed by eye: all 20 sets, and `docs/screenshots/m3-stage5-before-after.png`.
+- Verified: 650 backend tests and 50 app tests pass; all static checks are clean.
 
 ### Corridor-width correction (2026-12-15)
 - A step of a few centimetres in a corridor's end wall, where a thicker wall starts,

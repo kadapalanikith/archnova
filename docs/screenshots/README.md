@@ -60,4 +60,5 @@ the main entrance.
 | Generated: best three for 2 bedrooms, 12 x 18 m | [m3-stage4-small](m3-stage4-small.png) |
 | Generated: best three for 3 bedrooms and a car, 15 x 20 m | [m3-stage4-medium](m3-stage4-medium.png) |
 | Generated: best three for 2 bedrooms, 7 x 22 m | [m3-stage4-narrow](m3-stage4-narrow.png) |
+| Generated: offered before and after Stage 5, where one plan at two widths was offered twice | [m3-stage5-before-after](m3-stage5-before-after.png) |
 | Refused: the kitchen had to be apart from the living room (`gate.mandatory_unmet`) | [m3-stage4-refused](m3-stage4-refused.png) |

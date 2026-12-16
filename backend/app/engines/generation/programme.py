@@ -37,7 +37,7 @@ from app.schemas.requirements import (
     StaircaseKind,
 )
 
-GENERATOR_VERSION = "0.3.1"
+GENERATOR_VERSION = "0.4.0"
 
 
 class Source(StrEnum):

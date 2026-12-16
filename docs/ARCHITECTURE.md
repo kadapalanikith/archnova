@@ -537,6 +537,20 @@ past a mandatory size. No random placement, and no LLM.
   share of floor area used for another room type and half the difference in which
   types are joined; offered layouts are at least 0.25 apart. Candidate ids are
   hashes of the geometry.
+- **Diversity, calibrated** (Stage 5, 20 briefs, `tests/generation/calibration.py`).
+  The formula and 0.25 are unchanged.
+  - *Problem found:* the distance compares positions in millimetres, so one plan built
+    wider and shallower counts as different. Of 63 such pairs, 38 passed 0.25.
+  - *Rule added:* one plan at two sizes is one layout. Two layouts are duplicates when
+    the same formula gives less than 0.12 after both outlines are stretched to one
+    size. Walls moved by up to 50 mm stay below that
+    (property test, rooms of 2.5 m and more).
+  - *Why 0.25:* up to there nearly every brief still gets five layouts (97 of 100
+    asked for, against 92 at 0.30 and 88 at 0.35), and none repeats an arrangement.
+  - *Proposed, not adopted:* use the smaller of the actual distance and the one at one
+    size as the distance. It also drops plans where little more than a bathroom moved,
+    and offers 95 layouts. It changes the agreed formula, so it needs a decision.
+  - Distances are rounded to three decimals before comparing; exactly 0.25 is enough.
 - **Parking** stays inside the buildable area. Using setbacks needs a sourced,
   jurisdiction-specific rule pack.
 - **External stairs** are a stair room on the outer boundary with its own outside
